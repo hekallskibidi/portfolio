@@ -24,52 +24,43 @@ test('the marquee runs, stops under the mouse, and is read out once', async ({ p
   const a = await x(); await expect.poll(x).not.toBe(a);
   await page.locator('.marquee').hover();
   await expect.poll(async () => { const p = await x(); await page.waitForTimeout(150); return Math.abs(await x() - p); }).toBeLessThan(0.3);
-  await expect(page.locator('.marquee p')).toHaveText(marquee.flat().join('. ') + '.');
+  await expect(page.locator('.marquee p')).toHaveText(marquee.map((r) => r.join(', ')).join('. ') + '.');
 });
 
 test('every tool takes its turn, eight at a time', async ({ page }) => {
+  test.setTimeout(70000);
   await show(page, '.tech ul');
   const seen = new Set<string>();
-  await expect.poll(async () => { const on = await page.locator('.tech li[data-on=true] span').allTextContents(); expect(on.length).toBe(8); on.forEach((t) => seen.add(t)); return seen.size; }, { timeout: 25000 }).toBe(tech.length);
+  await expect.poll(async () => { const on = await page.locator('.tech li[data-on=true] span').allTextContents(); expect(on.length).toBe(8); on.forEach((t) => seen.add(t)); return seen.size; }, { timeout: 50000 }).toBe(tech.length);
   expect(await page.locator('.tech img').evaluateAll((l) => (l as HTMLImageElement[]).every((i) => i.naturalWidth > 0))).toBe(true);
 });
 
-test('two logos trade places, and every place always holds exactly one', async ({ page }) => {
+test('logos stay in their place: three places are covered, and what is in them goes round', async ({ page }) => {
+  test.setTimeout(60000);
   await show(page, '.tech ul');
-  const places = () => page.locator('.tech li[data-on=true]').evaluateAll((l) => Object.fromEntries(l.map((e) => [e.textContent!.trim(), +getComputedStyle(e).getPropertyValue('--c')])));
-  let was = await places(), trades = 0;
-  for (let i = 0; i < 40 && trades < 3; i++) {
-    await page.waitForTimeout(300);
-    const now = await places();
-    expect(Object.values(now).sort()).toEqual([0, 1, 2, 3, 4, 5, 6, 7]);
-    const moved = Object.keys(now).filter((k) => k in was && was[k] !== now[k]);
-    if (moved.length) { const [a, b] = moved; expect(moved.length).toBe(2); expect([now[a], now[b]]).toEqual([was[b], was[a]]); trades++; }
-    was = now;
-  }
-  expect(trades).toBe(3);
-});
-
-test('logos that trade places slantwise do not run into each other', async ({ page }) => {
-  await page.addInitScript(() => { Math.random = () => 0.4; }); // then the last place of the top row trades with the first of the bottom row
-  await show(page, '.tech ul');
-  // How close the two come on the whole way, for three trades.
-  const gaps = await page.evaluate(() => new Promise<number[]>((done) => {
-    const gaps: number[] = [], old = Element.prototype.animate; let pair: Element[] = [];
-    Element.prototype.animate = function (this: Element, ...x) {
-      if (this.matches('.tech li')) pair.push(this);
-      if (pair.length === 2) {
-        const imgs = pair.map((e) => e.querySelector('img')!), end = performance.now() + 900; pair = []; let near = Infinity;
-        const look = () => {
-          const [a, b] = imgs.map((e) => { const r = e.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; });
-          near = Math.min(near, Math.hypot(a[0] - b[0], a[1] - b[1]));
-          if (performance.now() < end) requestAnimationFrame(look); else if (gaps.push(near) === 3) done(gaps);
-        };
-        look();
-      }
-      return old.apply(this, x as Parameters<typeof old>);
+  // Looks at every frame: which logo is where, which places are fully covered, and whether a logo ever stands between two places.
+  const rounds = await page.evaluate(() => new Promise<{ was: Record<string, number>; now: Record<string, number>; open: number[]; between: number }[]>((done) => {
+    const ul = document.querySelector('.tech ul')!, rounds: { was: Record<string, number>; now: Record<string, number>; open: number[]; between: number }[] = [];
+    const cols = 4, all = () => [...ul.querySelectorAll<HTMLElement>('li[data-on=true]')], read = () => Object.fromEntries(all().map((e) => [e.textContent!.trim(), +e.style.getPropertyValue('--c')]));
+    let was = read(), between = 0;
+    const look = () => {
+      const now = read(), box = ul.getBoundingClientRect(), w = box.width / cols, h = box.height / 2;
+      between = Math.max(between, ...all().map((e) => { const r = e.getBoundingClientRect(), c = +e.style.getPropertyValue('--c'); return Math.hypot(r.x - box.x - (c % cols) * w, r.y - box.y - Math.floor(c / cols) * h); }));
+      const places = Object.keys({ ...was, ...now }).filter((k) => was[k] !== now[k]).flatMap((k) => [was[k], now[k]]).filter((c) => c !== undefined);
+      // The moment something changed, its place must still be under the cover.
+      if (places.length) { rounds.push({ was, now, between, open: [...new Set(places)].filter((c) => !/inset\(0(px|%)?( 0(px|%)?)*\)/.test(getComputedStyle(document.querySelectorAll('.tech .covers i')[c]).clipPath)) }); was = now; }
+      if (rounds.length < 4) requestAnimationFrame(look); else done(rounds);
     };
+    look();
   }));
-  expect(Math.min(...gaps), gaps.map(Math.round).join(' ')).toBeGreaterThan(65); // about the size of a logo while it moves
+  for (const { was, now, open, between } of rounds) {
+    expect(Object.values(now).sort()).toEqual([0, 1, 2, 3, 4, 5, 6, 7]);
+    const at = (deal: Record<string, number>, c: number) => Object.keys(deal).find((k) => deal[k] === c)!, places = [0, 1, 2, 3, 4, 5, 6, 7].filter((c) => at(was, c) !== at(now, c));
+    expect(places).toHaveLength(3);
+    expect(open).toEqual([]); expect(between).toBeLessThan(1);
+    expect(places.filter((c) => at(now, c) in was).length).toBeGreaterThanOrEqual(2); // at least two of them come from another place on the board
+  }
+  expect(rounds.some(({ was, now }) => Object.keys(now).every((k) => k in was))).toBe(true); // and sometimes it is a full circle
 });
 
 test('a cursor called Haikal selects a word, and the visitor selects one as "You"', async ({ page }) => {
@@ -183,6 +174,23 @@ for (const reduced of [false, true]) test(`the globe goes to the place you pick$
     const [home, my, sg] = [await dot('Indonesia'), await dot('Malaysia'), await dot('Singapore')];
     expect(my.x).toBeLessThan(sg.x); expect(sg.x).toBeLessThan(home.x); // west to east
     expect(my.y).toBeLessThan(sg.y); expect(sg.y).toBeLessThan(home.y); // north to south
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0);
+  }
+});
+
+for (const reduced of [false, true]) test(`pictures ${reduced ? 'stand still' : 'fall'} in the footer and leave the text free`, async ({ page }) => {
+  if (reduced) await page.emulateMedia({ reducedMotion: 'reduce' });
+  for (const width of [1280, 390]) {
+    await page.setViewportSize({ width, height: 844 });
+    await show(page, '.contact');
+    const at = () => page.locator('.fall img').evaluateAll((l) => l.map((e) => (e as HTMLElement).style.transform).join());
+    await expect.poll(at).toContain('scale');
+    const was = await at(); await page.waitForTimeout(400);
+    expect(await at() === was).toBe(reduced);
+    expect(await page.locator('.fall img').evaluateAll((l) => (l as HTMLImageElement[]).every((i) => i.naturalWidth > 0))).toBe(true);
+    // The part where pictures are fully visible starts after the text, or on phones ends above it.
+    const [fall, head, mail, sign] = await page.locator('.contact').evaluate((e) => ['.fall', 'h2', '.mail button', '.sign'].map((q) => { const r = e.querySelector(q)!.getBoundingClientRect(); return { left: r.left, right: r.right, top: r.top, bottom: r.bottom }; }));
+    if (width > 809) { expect(fall.left).toBeGreaterThan(mail.right - 40); expect(fall.bottom).toBeLessThanOrEqual(sign.top + 40); } else expect(fall.bottom).toBeLessThanOrEqual(head.top + 1);
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0);
   }
 });

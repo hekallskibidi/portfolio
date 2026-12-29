@@ -1,12 +1,12 @@
 'use client';
 import { Fragment, useEffect, useRef } from 'react';
 import { calm } from './calm';
-import { useLayers } from './Layers';
+import { useBrowser, useLayers } from './Layers';
 
 /** Rows of large words that never stop running. They run faster while the page scrolls and slow to a halt under the mouse. */
 export function Marquee({ rows }: { rows: string[][] }) {
   const { css, js } = useLayers();
-  const live = css && js;
+  const live = css && js, copies = useBrowser() ? 6 : 1;
   const root = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (!live || calm()) return;
@@ -33,11 +33,11 @@ export function Marquee({ rows }: { rows: string[][] }) {
 
   return (
     <div className="marquee" ref={root}>
-      <p className={live ? 'sr' : undefined}>{rows.flat().join('. ')}.</p>
+      <p className={live ? 'sr' : undefined}>{rows.map((r) => r.join(', ')).join('. ')}.</p>
       {live && rows.map((words, r) => (
         <div key={r} className="run" aria-hidden="true">
           {/* two equal halves, each wide enough for a large screen: the first half leaves while the second takes its place */}
-          {Array.from({ length: 6 }, (_, k) => <Fragment key={k}>{words.map((w) => <span key={w}>{w}<i /></span>)}</Fragment>)}
+          {Array.from({ length: copies }, (_, k) => <Fragment key={k}>{words.map((w) => <span key={w}>{w}<i /></span>)}</Fragment>)}
         </div>
       ))}
     </div>

@@ -79,15 +79,16 @@ export const training: { title: string; place: string; text?: string; paper?: { 
   { title: 'Orbit Youth Leadership Bootcamp', place: 'B.J. Habibie' },
 ];
 
-// Facts from the certificate. Every second photo is on the back of the badge, so their number stays even.
+// Facts from the certificate. `crop` is the part of a photo that stays when it is printed on the badge: 0 its top, 1 its bottom.
+// Every second photo is on the back of the badge, so their number stays even.
 export const devfest = {
   title: 'DevFest Bandung 2026',
   text: 'On 19 December 2026 I went to DevFest Bandung, the yearly developer conference of Google Developer Group Bandung. The theme was “Tech Meets Human”.',
   verify: 'https://tickets.gdgbandung.com/certificates/76cc6e05-88df-4375-88db-4e0391ec7975',
   photos: [
-    { src: 'names', text: 'My name on the wall', alt: 'Haikal in front of a wall of printed names. Next to him it says Haikal Peto' },
-    { src: 'badge', text: 'My badge', alt: 'An attendee badge with the name Haikal Peto Cendekia on a blue and white lanyard' },
-    { src: 'session', text: 'Setting up Google Cloud', alt: 'A laptop in the conference hall with the DevFest Bandung 2026 page open' },
-    { src: 'banners', text: 'The DevFest banners', alt: 'Two DevFest Bandung banners from Google Developer Group Bandung' },
+    { src: 'names', text: 'My name on the wall', alt: 'Haikal in front of a wall of printed names. Next to him it says Haikal Peto', crop: 0 },
+    { src: 'badge', text: 'My badge', alt: 'An attendee badge with the name Haikal Peto Cendekia on a blue and white lanyard', crop: 1 },
+    { src: 'session', text: 'Setting up Google Cloud', alt: 'A laptop in the conference hall with the DevFest Bandung 2026 page open', crop: 0.4 },
+    { src: 'banners', text: 'The DevFest banners', alt: 'Two DevFest Bandung banners from Google Developer Group Bandung', crop: 0.3 },
   ],
 };

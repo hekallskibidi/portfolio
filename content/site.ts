@@ -4,6 +4,7 @@ export const base = process.env.NEXT_PUBLIC_BASE ?? '';
 
 export const site = {
   name: 'Haikal Peto Cendekia',
+  url: 'https://hekallskibidi.github.io/portfolio', // the main address; the copies elsewhere point to it
   email: 'pchaikal54@gmail.com',
   github: 'https://github.com/hekallskibidi',
   linkedin: '', // TODO Haikal: add the URL. Hidden while empty.
@@ -22,7 +23,7 @@ export const builds = ['robots', 'gloves', 'apps', 'web pages'];
 
 export const about =
   'I am a student at SMKIT As-Syifa Boarding School, and I lead robotics there. I come up with the idea, work out the concept and build the robot. ' +
-  'A robot boat that looks for plastic. A glove that reads how far a finger bends. Apps that run on a phone. ' +
+  'I have made a robot boat that looks for plastic, a glove that reads how far a finger bends, and apps that run on a phone. ' +
   'I want an internship where my code gets reviewed by people who are better at it than me.';
 
 // proof is the project page that shows the skill at work.

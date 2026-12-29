@@ -3,7 +3,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { filmLine, rules, site } from '@/content/site';
 import { Drawing } from './Drawing';
 import { silk } from './engrave';
-import { applyRules, useLayers } from './Layers';
+import { applyRules, useBrowser, useLayers } from './Layers';
 import { Name, type Box } from './Name';
 import { Roll } from './Roll';
 import { ScrollText } from './ScrollText';
@@ -19,7 +19,7 @@ const clamp = (v: number) => Math.min(1, Math.max(0, v));
 
 export function Stage() {
   const { css, js } = useLayers();
-  const live = css && js;
+  const live = css && js, browser = useBrowser();
   const [gl, setGl] = useState(true); // false on devices without a real graphics card: the I shows drawn threads instead
   const noGl = useCallback(() => setGl(false), []);
   const stage = useRef<HTMLElement>(null);
@@ -84,7 +84,7 @@ export function Stage() {
         {live && gl && <Silk eye={eye} zoom={zoom} onFail={noGl} />}
         {live && <Name box={box} zoom={zoom} onEye={onEye} />}
         {live && <div ref={cloth} className="cloth" aria-hidden="true">{!gl && <Drawing draw={(c, f) => silk(c, f, { from: eye.current.x, to: eye.current.x + eye.current.w })} />}</div>}
-        <p ref={line} className="film-line melt"><span><ScrollText text={filmLine} follow={false} /></span>{live && <span className="melted" aria-hidden="true"><ScrollText text={filmLine} follow={false} /></span>}</p>
+        <p ref={line} className="film-line melt"><span><ScrollText text={filmLine} follow={false} /></span>{live && browser && <span className="melted" aria-hidden="true"><ScrollText text={filmLine} follow={false} /></span>}</p>
         {live && <pre className="editor" aria-hidden="true"><code ref={code} /></pre>}
       </div>
     </section>

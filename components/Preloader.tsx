@@ -6,6 +6,7 @@ const WORDS = ['Halo', 'Hello', '你好', 'नमस्ते', 'Bonjour', 'Пр
 // It lifts when the wheel is done, the hero is drawn (data-ready, components/Stage.tsx) and the pictures and fonts are in.
 // Coming back from another page of this site skips it. With less motion the words fade in place.
 const play = `((ul)=>{
+ul.innerHTML=${JSON.stringify(WORDS)}.map((w)=>'<li>'+w+'</li>').join('');
 const d=document.documentElement.dataset,type=performance.getEntriesByType('navigation')[0]?.type;
 if(type==='back_forward'||type!=='reload'&&document.referrer.startsWith(location.origin+'/'))return;
 d.load='on';
@@ -32,7 +33,8 @@ d.load='out';setTimeout(()=>{delete d.load},600);
 export function Preloader() {
   return (
     <div className="preloader" aria-hidden="true">
-      <ul>{WORDS.map((w, i) => <li key={i}>{w}</li>)}</ul>
+      {/* The script fills it: the greeting is for the eye, so the text of the page starts with my name. */}
+      <ul suppressHydrationWarning dangerouslySetInnerHTML={{ __html: '' }} />
       <script dangerouslySetInnerHTML={{ __html: play }} />
     </div>
   );

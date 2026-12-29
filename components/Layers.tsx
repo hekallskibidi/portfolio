@@ -1,5 +1,5 @@
 'use client';
-import { createContext, useContext, useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from 'react';
 import { rules } from '@/content/site';
 import { Recruiter } from './Recruiter';
 import { usePull } from './usePull';
@@ -8,6 +8,9 @@ import { useStretch } from './useStretch';
 type State = { css: boolean; js: boolean };
 const Ctx = createContext<State>({ css: true, js: true });
 export const useLayers = () => useContext(Ctx);
+const never = () => () => {};
+/** False in the HTML that is sent, true in the browser. Copies that only an effect needs wait for it, so the HTML says everything once. */
+export const useBrowser = () => useSyncExternalStore(never, () => true, () => false);
 
 /** Mark the first n hero rules as applied. */
 export function applyRules(n: number) {

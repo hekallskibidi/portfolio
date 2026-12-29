@@ -9,7 +9,7 @@ import { Art } from '@/components/Art';
 import { Clip } from '@/components/Clip';
 import { Toy } from '@/components/toys/Toy';
 import { projects } from '@/content/projects';
-import { base } from '@/content/site';
+import { base, site } from '@/content/site';
 
 type Props = { params: Promise<{ slug: string }> };
 export const dynamicParams = false;
@@ -18,7 +18,7 @@ export const generateStaticParams = () => projects.map(({ slug }) => ({ slug }))
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
   const p = projects.find((x) => x.slug === slug);
-  return { title: `${p?.name}, a project by Haikal Peto Cendekia`, description: p?.line };
+  return { title: `${p?.name}, a project by Haikal Peto Cendekia`, description: p?.line, alternates: { canonical: `${site.url}/work/${slug}` } };
 }
 
 export default async function Case({ params }: Props) {

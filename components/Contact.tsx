@@ -4,6 +4,7 @@ import { base, site } from '@/content/site';
 import { Cursors } from './Cursors';
 import { Drawing } from './Drawing';
 import { silk } from './engrave';
+import { Fall } from './Fall';
 import { useLayers } from './Layers';
 import { Name } from './Name';
 
@@ -15,6 +16,7 @@ export function Contact() {
   return (
     <footer id="contact" className="contact">
       {live && <Drawing className="silk" draw={silk} />}
+      {live && <Fall />}
       <h2><Cursors text="I am looking for an internship." picks={['internship.', 'looking']} /></h2>
       <p className="contact-lead">I can start now, in Jakarta or a city around it. Write to me and I will answer.</p>
       <p className="mail">

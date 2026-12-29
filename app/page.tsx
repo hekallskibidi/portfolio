@@ -1,3 +1,4 @@
+import type { Metadata } from 'next';
 import { Layers } from '@/components/Layers';
 import { Header } from '@/components/Header';
 import { Gild } from '@/components/Gild';
@@ -16,11 +17,20 @@ import { Tech } from '@/components/Tech';
 import { Words } from '@/components/Words';
 import { Contact } from '@/components/Contact';
 import { projects } from '@/content/projects';
-import { base, marquee, rules, skills } from '@/content/site';
+import { base, marquee, rules, site, skills } from '@/content/site';
+
+export const metadata: Metadata = { alternates: { canonical: `${site.url}/` } };
+
+// Who this is, for search engines and AI readers. The same facts as on the page.
+const me = {
+  '@context': 'https://schema.org', '@type': 'Person', name: site.name, jobTitle: 'Student developer', url: `${site.url}/`, image: `${site.url}/haikal-cut.webp`, email: site.email, sameAs: [site.github],
+  affiliation: { '@type': 'HighSchool', name: 'SMKIT As-Syifa Boarding School' }, knowsAbout: skills.map((s) => `${s.name}: ${s.tools}`),
+};
 
 export default function Page() {
   return (
     <Layers>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(me).replace(/</g, '\\u003c') }} />
       <HeroDone count={rules.length - 1} />
       <Preloader />
       <Header />

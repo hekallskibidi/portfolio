@@ -45,3 +45,14 @@ test('on phones the hero buttons stand clear of the text above them', async ({ p
     expect(actions.y + actions.height, `${width}: buttons`).toBeLessThanOrEqual(dock.y);
   }
 });
+
+test('the HTML that is sent says everything once and says whose page it is', async ({ request }) => {
+  const html = await (await request.get('/')).text(), body = html.slice(html.indexOf('<body')).replace(/<(script|style)[\s\S]*?<\/\1>/g, '');
+  const text = body.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
+  for (const line of ['I learn by making things that do something.', 'I want an internship where my code', 'Game of Thrones']) expect(text.split(line).length - 1, line).toBe(1);
+  expect(text).not.toContain('I l e a r n'); expect(text).not.toContain('Bonjour');
+  expect(html).toContain('<link rel="canonical" href="https://hekallskibidi.github.io/portfolio');
+  const me = JSON.parse(html.match(/<script type="application\/ld\+json">(.*?)<\/script>/)![1]);
+  expect([me['@type'], me.name]).toEqual(['Person', 'Haikal Peto Cendekia']);
+  for (const [path, end] of [['/lab', '/lab'], ['/work/signify', '/work/signify']]) expect(await (await request.get(path)).text()).toContain(`rel="canonical" href="https://hekallskibidi.github.io/portfolio${end}"`);
+});

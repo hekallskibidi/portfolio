@@ -8,7 +8,7 @@ export type Solid = number[];
 const TAU = Math.PI * 2;
 const unit = ([x, y, z]: V): V => { const l = Math.hypot(x, y, z) || 1; return [x / l, y / l, z / l]; };
 
-const GOLD: Paint = [0.93, 0.72, 0.42, 1], CHROME: Paint = [0.9, 0.87, 0.8, 1], GREEN: Paint = [0.008, 0.13, 0.03, 0.55], WINE: Paint = [0.24, 0.004, 0.03, 0.55], CREAM: Paint = [0.82, 0.77, 0.66, 0.05], BLACK: Paint = [0.02, 0.02, 0.022, 0.4];
+export const GOLD: Paint = [0.93, 0.72, 0.42, 1], CHROME: Paint = [0.9, 0.87, 0.8, 1], GREEN: Paint = [0.008, 0.13, 0.03, 0.55], WINE: Paint = [0.24, 0.004, 0.03, 0.55], CREAM: Paint = [0.82, 0.77, 0.66, 0.05], BLACK: Paint = [0.02, 0.02, 0.022, 0.4];
 
 /** A sheet of `a` by `b` steps, bent into shape by `at`. */
 function sheet(out: Solid, a: number, b: number, at: (u: number, v: number) => [V, V], paint: Paint | ((v: number) => Paint)) {
@@ -42,7 +42,7 @@ function lathe(out: Solid, top: number, tall: number, r: (v: number) => number, 
 }
 
 /** A box with soft edges. */
-function box(out: Solid, [cx, cy, cz]: V, [w, h, d]: V, soft: number, paint: Paint) {
+export function box(out: Solid, [cx, cy, cz]: V, [w, h, d]: V, soft: number, paint: Paint) {
   const half: V = [w / 2, h / 2, d / 2], steps = 5;
   for (let axis = 0; axis < 3; axis++) for (const side of [-1, 1]) {
     const a = (axis + 1) % 3, b = (axis + 2) % 3;
