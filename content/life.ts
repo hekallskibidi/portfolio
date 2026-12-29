@@ -47,12 +47,19 @@ export const volunteering = [
   { title: 'Friday charity', place: 'BIEFEFBERKAH', text: 'A Friday charity, together with friends.' },
 ];
 
+// Home first. The other places are cities, not the exact address of a school.
+export const pins = [{ name: 'Indonesia', lat: -6.3, lon: 106.8 }, { name: 'Malaysia', lat: 3.14, lon: 101.69 }, { name: 'Singapore', lat: 1.35, lon: 103.82 }];
+
 export const abroad = [
-  { place: 'Malaysia', text: 'International Islamic School Malaysia', year: '2026' },
-  { place: 'Kuala Lumpur', text: 'International Islamic School Spectrum' },
-  { place: 'Singapore', text: 'Orchid Park Secondary School' },
-  { place: 'Singapore and Malaysia', text: 'Immersion program with university visits and Beaconhouse' },
+  { place: 'Malaysia', text: 'International Islamic School Malaysia', year: '2026', at: ['Malaysia'] },
+  { place: 'Kuala Lumpur', text: 'International Islamic School Spectrum', at: ['Malaysia'] },
+  { place: 'Singapore', text: 'Orchid Park Secondary School', at: ['Singapore'] },
+  { place: 'Singapore and Malaysia', text: 'Immersion program with university visits and Beaconhouse', at: ['Singapore', 'Malaysia'] },
 ];
+
+// Only words a person really said and agreed to show, with their name. The section stays away while this is empty.
+export type Quote = { text: string; name: string; role: string };
+export const quotes: Quote[] = [];
 
 export const education = [
   { place: 'SMKIT As-Syifa Boarding School', text: 'Subang, 2025 to 2028' },

@@ -3,6 +3,7 @@ import { useEffect, useRef, useState, type PointerEvent } from 'react';
 import { devfest } from '@/content/life';
 import { calm } from './calm';
 import { useLayers } from './Layers';
+import { Roll } from './Roll';
 
 const REACH = 190; // how far the strap gives at most
 const PULL = 70; // from here on, letting go turns the card
@@ -108,7 +109,7 @@ export function DevFest() {
         </div>
         {live && (
           <div className="fest-next">
-            <button type="button" className="btn" onClick={() => { if (!calm()) { sim.current.vy += 600; sim.current.wake(); } next(); }}>Next photo</button>
+            <button type="button" className="btn" onClick={() => { if (!calm()) { sim.current.vy += 600; sim.current.wake(); } next(); }}><Roll>Next photo</Roll></button>
             <p className="hint">or pull the badge</p>
             <p role="status">{now + 1} of {photos.length}</p>
           </div>

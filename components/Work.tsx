@@ -5,6 +5,7 @@ import { notYet } from '@/content/site';
 import { Art } from './Art';
 import { calm } from './calm';
 import { Charms } from './Charms';
+import { Cursors } from './Cursors';
 import { useLayers } from './Layers';
 import { useScroll } from './useScroll';
 
@@ -38,7 +39,7 @@ export function Work() {
 
   return (
     <section id="work" className="work" aria-labelledby="work-title">
-      <h2 id="work-title">Things I have built</h2>
+      <h2 id="work-title"><Cursors text="Things I have built" picks={['built', 'Things']} /></h2>
       <Charms />
       <ul className="cards" ref={list}>
         {projects.map((p, i) => (

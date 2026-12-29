@@ -1,6 +1,7 @@
 'use client';
 import { useState } from 'react';
 import { site } from '@/content/site';
+import { Cursors } from './Cursors';
 import { Drawing } from './Drawing';
 import { silk } from './engrave';
 import { useLayers } from './Layers';
@@ -14,7 +15,7 @@ export function Contact() {
   return (
     <footer id="contact" className="contact">
       {live && <Drawing className="silk" draw={silk} />}
-      <h2>I am looking for an internship.</h2>
+      <h2><Cursors text="I am looking for an internship." picks={['internship.', 'looking']} /></h2>
       <p className="contact-lead">I can start now, in Jakarta or a city around it. Write to me and I will answer.</p>
       <p className="mail">
         <a href={`mailto:${site.email}?subject=Internship`}>{site.email}</a>{' '}

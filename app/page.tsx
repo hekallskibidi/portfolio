@@ -1,5 +1,7 @@
 import { Layers } from '@/components/Layers';
 import { Header } from '@/components/Header';
+import { Gild } from '@/components/Gild';
+import { Haze } from '@/components/Haze';
 import { HeroDone } from '@/components/HeroDone';
 import { Preloader } from '@/components/Preloader';
 import { ScrollBlur } from '@/components/ScrollBlur';
@@ -9,9 +11,12 @@ import { Work } from '@/components/Work';
 import { Awards } from '@/components/Awards';
 import { DevFest } from '@/components/DevFest';
 import { Life } from '@/components/Life';
+import { Marquee } from '@/components/Marquee';
+import { Tech } from '@/components/Tech';
+import { Words } from '@/components/Words';
 import { Contact } from '@/components/Contact';
 import { projects } from '@/content/projects';
-import { rules, skills } from '@/content/site';
+import { marquee, rules, skills } from '@/content/site';
 
 export default function Page() {
   return (
@@ -22,8 +27,10 @@ export default function Page() {
       <ScrollBlur />
       <main>
         <Stage />
+        <Haze to="#001d00" />
         <About />
         <Work />
+        <Marquee rows={marquee} />
         <section id="skills" className="skills" aria-labelledby="skills-title">
           <h2 id="skills-title">What I work with</h2>
           <div className="rows">
@@ -34,10 +41,15 @@ export default function Page() {
               </details>
             ))}
           </div>
+          <Tech />
         </section>
+        <Gild words={['I', 'compete.']} />
         <Awards />
+        <Haze to="#5a0823" />
         <DevFest />
         <Life />
+        <Words />
+        <Haze to="#5a0823" />
       </main>
       <Contact />
     </Layers>

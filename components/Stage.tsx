@@ -5,8 +5,10 @@ import { Drawing } from './Drawing';
 import { silk } from './engrave';
 import { applyRules, useLayers } from './Layers';
 import { Name, type Box } from './Name';
+import { Roll } from './Roll';
 import { ScrollText } from './ScrollText';
 import { Silk } from './Silk';
+import { useMelt } from './useMelt';
 
 const OPENING = rules.length - 1; // rules that are there from the start; scrolling writes the last one
 const TYPED_AT = 0.7; // the share of that scroll spent typing
@@ -23,7 +25,9 @@ export function Stage() {
   const stage = useRef<HTMLElement>(null);
   const code = useRef<HTMLElement>(null);
   const cloth = useRef<HTMLDivElement>(null);
+  const line = useRef<HTMLParagraphElement>(null);
   const zoom = useRef(0);
+  useMelt(line, live);
   const eye = useRef<Box>({ x: 0, y: 0, w: 0, h: 0 });
 
   useEffect(() => {
@@ -73,14 +77,14 @@ export function Stage() {
           <p>Student developer. I build software, robots and wearables. <strong>Open to internships.</strong></p>
         </div>
         <p className="actions">
-          <a className="btn metal" href={`mailto:${site.email}?subject=Internship`}>Email me</a>{' '}
-          <a className="btn" href="#work">See my work</a>{' '}
-          {site.cv && <a className="btn" href={site.cv}>Download CV</a>}
+          <a className="btn metal" href={`mailto:${site.email}?subject=Internship`}><Roll>Email me</Roll></a>{' '}
+          <a className="btn" href="#work"><Roll>See my work</Roll></a>{' '}
+          {site.cv && <a className="btn" href={site.cv}><Roll>Download CV</Roll></a>}
         </p>
         {live && gl && <Silk eye={eye} zoom={zoom} onFail={noGl} />}
         {live && <Name box={box} zoom={zoom} onEye={onEye} />}
         {live && <div ref={cloth} className="cloth" aria-hidden="true">{!gl && <Drawing draw={(c, f) => silk(c, f, { from: eye.current.x, to: eye.current.x + eye.current.w })} />}</div>}
-        <p className="film-line"><ScrollText text={filmLine} follow={false} /></p>
+        <p ref={line} className="film-line melt"><span><ScrollText text={filmLine} follow={false} /></span>{live && <span className="melted" aria-hidden="true"><ScrollText text={filmLine} follow={false} /></span>}</p>
         {live && <pre className="editor" aria-hidden="true"><code ref={code} /></pre>}
       </div>
     </section>

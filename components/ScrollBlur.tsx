@@ -3,7 +3,8 @@ import { useEffect, useRef } from 'react';
 import { calm } from './calm';
 import { useLayers } from './Layers';
 
-/** A veil of blur on the bottom edge while the page moves. It clears 180 ms after scrolling stops. */
+/** The page rises out of a blur on the bottom edge, like out of water. It is deep while the page moves and thin at rest.
+    The hero and the last screen have buttons down there, so at rest it leaves those alone. */
 export function ScrollBlur() {
   const { css, js } = useLayers();
   const live = css && js;
@@ -17,7 +18,9 @@ export function ScrollBlur() {
       clearTimeout(idle);
       idle = window.setTimeout(() => { delete el.dataset.on; }, ms);
     };
-    const on = () => show(180);
+    const rest = () => { el.toggleAttribute('data-rest', scrollY > innerHeight && scrollY + innerHeight * 1.5 < document.documentElement.scrollHeight); };
+    const on = () => { rest(); show(180); };
+    rest();
     // A graphics card stalls on its very first blur, so that happens while the page still loads, not on the first scroll.
     const early = requestAnimationFrame(() => { if (document.querySelector('[data-gl=on]')) show(700); });
     addEventListener('scroll', on, { passive: true });

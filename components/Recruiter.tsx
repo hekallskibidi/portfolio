@@ -2,6 +2,7 @@
 import { useRef } from 'react';
 import { projects, summary } from '@/content/projects';
 import { site } from '@/content/site';
+import { Roll } from './Roll';
 
 /** Everything a recruiter needs, on one screen. The button has inline styles so it survives without CSS. */
 export function Recruiter() {
@@ -20,10 +21,10 @@ export function Recruiter() {
           <h2 id="recruiter-title">{site.name}</h2>
           <p className="lead">Student developer, open to internships.</p>
           <p className="ways">
-            <a className="btn metal" href={`mailto:${site.email}?subject=Internship`}>{site.email}</a>{' '}
-            {site.cv && <a className="btn" href={site.cv}>Download CV</a>}{' '}
-            <a className="btn" href={site.github}>GitHub</a>{' '}
-            {site.linkedin && <a className="btn" href={site.linkedin}>LinkedIn</a>}
+            <a className="btn metal" href={`mailto:${site.email}?subject=Internship`}><Roll>{site.email}</Roll></a>{' '}
+            {site.cv && <a className="btn" href={site.cv}><Roll>Download CV</Roll></a>}{' '}
+            <a className="btn" href={site.github}><Roll>GitHub</Roll></a>{' '}
+            {site.linkedin && <a className="btn" href={site.linkedin}><Roll>LinkedIn</Roll></a>}
           </p>
           <dl>
             {summary.facts.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}

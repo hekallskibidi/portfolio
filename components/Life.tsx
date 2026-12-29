@@ -1,9 +1,12 @@
-import { abroad, education, languages, roles, training, volunteering } from '@/content/life';
+import { education, languages, roles, training } from '@/content/life';
+import { Give } from './Give';
+import { Globe } from './Globe';
+import { Haze } from './Haze';
 
-const Pairs = ({ title, items }: { title: string; items: { place: string; text: string; year?: string }[] }) => (
+const Pairs = ({ title, items }: { title: string; items: { place: string; text: string }[] }) => (
   <div className="pairs">
     <h3>{title}</h3>
-    <dl>{items.map((i) => <div key={i.place} className="rise"><dt>{i.place}</dt><dd>{i.text}{i.year && `, ${i.year}`}</dd></div>)}</dl>
+    <dl>{items.map((i) => <div key={i.place} className="rise"><dt>{i.place}</dt><dd>{i.text}</dd></div>)}</dl>
   </div>
 );
 
@@ -20,7 +23,10 @@ export function Life() {
               {t.paper && (
                 <a href={t.paper.href} target="_blank" rel="noreferrer">
                   <span>See the {t.paper.name} certificate</span>
-                  <img src={`/certificates/${t.paper.src}.webp`} width={1600} height={1132} fetchPriority="low" alt="" style={{ width: 280, height: 'auto' }} />
+                  <span className="peel">
+                    <img src={`/certificates/${t.paper.src}.webp`} width={1600} height={1132} fetchPriority="low" alt="" style={{ width: 280, height: 'auto' }} />
+                    <span className="sheet" aria-hidden="true"><i data-name={t.paper.name} /><b /></span>
+                  </span>
                 </a>
               )}
             </li>
@@ -32,20 +38,14 @@ export function Life() {
         {roles.map((g) => (
           <div key={g.years} className="term">
             <h3>{g.years}</h3>
-            <ul>{g.items.map((r) => <li key={r.role + r.place} className="rise"><strong>{r.role}</strong> <span>{r.place}</span></li>)}</ul>
+            <ul>{g.items.map((r) => <li key={r.role + r.place}><strong>{r.role}</strong> <span>{r.place}</span></li>)}</ul>
           </div>
         ))}
       </section>
-      <section className="give" aria-labelledby="give-title">
-        <h2 id="give-title">Volunteering</h2>
-        <ul>
-          {volunteering.map((v) => (
-            <li key={v.title} className="rise"><h3>{v.title}</h3><p>{v.text}</p><p className="where">{v.place}</p></li>
-          ))}
-        </ul>
-      </section>
-      <section className="rest" aria-label="Abroad, schools and languages">
-        <Pairs title="Abroad" items={abroad} />
+      <Haze to="#400016" />
+      <Give />
+      <Globe />
+      <section className="rest" aria-label="Schools and languages">
         <Pairs title="Schools" items={education} />
         <Pairs title="Languages" items={languages} />
       </section>

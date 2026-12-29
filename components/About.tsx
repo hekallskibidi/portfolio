@@ -3,7 +3,9 @@ import { useEffect, useRef, useState, type PointerEvent } from 'react';
 import { about, builds } from '@/content/site';
 import { useLayers } from './Layers';
 import { Portrait } from './Portrait';
+import { Roll } from './Roll';
 import { ScrollText } from './ScrollText';
+import { Typed } from './Typed';
 
 type Tag = { text: string; x: number; y: number; w: number; size: number };
 
@@ -40,17 +42,12 @@ export function About() {
   return (
     <section id="about" className="about" ref={root} aria-labelledby="about-title" onPointerMove={live ? move : undefined}>
       <h2 id="about-title" data-tag="I build robots, gloves, apps and web pages.">
-        I build{' '}
-        <span className="rotator">
-          {builds.map((b, i) => (
-            <span key={b}>{i === builds.length - 1 ? 'and ' : ''}<b>{b}</b>{i === builds.length - 1 ? '.' : ', '}</span>
-          ))}
-        </span>
+        I build <Typed words={builds} />
       </h2>
       <Portrait photo={photo} />
       <div className="told">
         <p data-tag={about}><ScrollText text={about} /></p>
-        {live && <button type="button" className="btn" onClick={() => setPhoto(!photo)}>{photo ? 'Back to dots' : 'See my photo'}</button>}
+        {live && <button type="button" className="btn" onClick={() => setPhoto(!photo)}><Roll>{photo ? 'Back to dots' : 'See my photo'}</Roll></button>}
       </div>
       {live && (
         <div className="lens" aria-hidden="true">

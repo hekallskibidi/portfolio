@@ -30,6 +30,14 @@ export const skills = [
   { name: 'Wearables', tools: 'Flex sensors, MPU6050', proof: 'signify', text: 'Flex sensors and an MPU6050 motion sensor on a glove, with sound and vibration as output. That one is SIGNIFY.' },
 ];
 
+// Logos in public/tech, from github.com/gilbarbara/logos (CC0), css.svg from vscode-icons (MIT). Only tools with a project, a course or this site behind them.
+export const tech = [
+  ['nextjs', 'Next.js'], ['react', 'React'], ['flutter', 'Flutter'], ['raspberry-pi', 'Raspberry Pi'], ['typescript', 'TypeScript'], ['python', 'Python'], ['firebase', 'Firebase'], ['laravel', 'Laravel'],
+  ['css', 'CSS'], ['playwright', 'Playwright'], ['dart', 'Dart'], ['arduino', 'Arduino'], ['github', 'GitHub'], ['c-plusplus', 'C++'], ['mysql', 'MySQL'], ['php', 'PHP'],
+];
+
+export const marquee = [['Robots', 'Gloves', 'Apps', 'Web pages'], ['Open to internships', 'Jakarta', 'Ready to start']];
+
 export const notYet = [
   { name: 'ATTENDIA', text: 'school attendance by face recognition, still a concept' },
 ];

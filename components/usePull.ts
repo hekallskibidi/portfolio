@@ -17,8 +17,11 @@ export function usePull(live: boolean) {
       }
       if (!on) return;
       const r = on.getBoundingClientRect();
-      on.style.setProperty('--mx', `${((e.clientX - r.x - r.width / 2) * 0.1).toFixed(1)}px`);
-      on.style.setProperty('--my', `${((e.clientY - r.y - r.height / 2) * 0.2).toFixed(1)}px`);
+      const pull = on.matches('.metal') ? 2 : 1; // the main action is a stronger magnet
+      on.style.setProperty('--mx', `${((e.clientX - r.x - r.width / 2) * 0.1 * pull).toFixed(1)}px`);
+      on.style.setProperty('--my', `${((e.clientY - r.y - r.height / 2) * 0.2 * pull).toFixed(1)}px`);
+      on.style.setProperty('--gx', `${(e.clientX - r.x).toFixed(0)}px`);
+      on.style.setProperty('--gy', `${(e.clientY - r.y).toFixed(0)}px`);
     };
     document.addEventListener('pointermove', move, { passive: true });
     return () => document.removeEventListener('pointermove', move);
