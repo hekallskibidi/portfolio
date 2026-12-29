@@ -6,7 +6,7 @@ import { chromium } from 'playwright';
 import { abroad, awards, education, languages, roles, training, volunteering } from '../content/life.ts';
 import { site } from '../content/site.ts';
 
-const root = new URL('../public/', import.meta.url), web = 'https://haikalpetocendekia.netlify.app';
+const root = new URL('../public/', import.meta.url), web = 'https://hekallskibidi.github.io/portfolio';
 const photo = readFileSync(new URL('haikal.webp', import.meta.url)).toString('base64');
 const link = (url, text = url.replace('https://', '')) => `<a href="${url}">${text}</a>`;
 const row = (left, right) => `<div class="row"><span>${left}</span><p>${right}</p></div>`;

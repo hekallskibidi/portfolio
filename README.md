@@ -1,8 +1,8 @@
 # Portfolio of Haikal Peto Cendekia
 
-<a href="https://haikalpetocendekia.netlify.app"><img src="docs/hero.webp" width="100%" alt="The first screen: the name HAIKAL in front of green satin that starts as characters of code"></a>
+<a href="https://hekallskibidi.github.io/portfolio"><img src="docs/hero.webp" width="100%" alt="The first screen: the name HAIKAL in front of green satin that starts as characters of code"></a>
 
-**[Open the website](https://haikalpetocendekia.netlify.app)** or its [copy on GitHub Pages](https://hekallskibidi.github.io/portfolio/)
+**[Open the website](https://hekallskibidi.github.io/portfolio)**
 
 A web page is plain text with rules on top. So this one arrives as plain text and writes its own rules in front of you. The last rule waits for your scroll.
 
@@ -51,7 +51,7 @@ npm test
 | `components/` | The page sections, the shaders and the drawings |
 | `components/toys/` | The boat, the glove and the app you can play with |
 | `app/` | The pages and the style sheets |
-| `.github/workflows/` | Builds the copy on GitHub Pages after every change |
+| `.github/workflows/` | Puts the site on GitHub Pages after every change |
 | `tests/` | 90 tests: 85 in a browser, 3 on the boat's logic, 1 on the portrait's tones, 1 on the map |
 
 ## Not mine

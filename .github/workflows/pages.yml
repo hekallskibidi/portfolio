@@ -1,4 +1,4 @@
-# Puts a second copy of the site on https://hekallskibidi.github.io/portfolio, as plain files.
+# Puts the site on https://hekallskibidi.github.io/portfolio, as plain files.
 name: GitHub Pages
 on:
   push:
