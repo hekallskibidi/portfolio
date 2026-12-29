@@ -1,4 +1,5 @@
-import { test, expect, type Page } from '@playwright/test';
+import { test, expect, chromium, type Page } from '@playwright/test';
+import sharp from 'sharp';
 import { tones } from '../components/ascii';
 
 test('tones: the wall is empty, brighter skin is denser, a dark suit and the hair in it still show', () => {
@@ -12,45 +13,57 @@ test('tones: the wall is empty, brighter skin is denser, a dark suit and the hai
 });
 
 const skip = (page: Page) => page.addInitScript(() => Object.defineProperty(document, 'referrer', { value: location.origin + '/' }));
-/** Share of the picture where the photo shows through, in a box around a point (0 to 1 across and down). */
-const open = (page: Page, x: number, y: number) => page.locator('.portrait canvas').evaluate((c: HTMLCanvasElement, [x, y]) => {
-  const n = 40, d = c.getContext('2d')!.getImageData(Math.round(c.width * x) - n / 2, Math.round(c.height * y) - n / 2, n, n).data;
-  let clear = 0; for (let i = 3; i < d.length; i += 4) if (!d[i]) clear++;
-  return clear / (n * n);
-}, [x, y] as const);
+/** What a box around a point shows (0 to 1 across and down): `skin` is the share of photo colours, `room` the share of empty green. */
+const look = async (page: Page, x = 0.5, y = 0.45, half = 30) => {
+  const b = (await page.locator('.portrait').boundingBox())!;
+  const shot = await page.screenshot({ clip: { x: b.x + b.width * x - half, y: b.y + b.height * y - half, width: half * 2, height: half * 2 } });
+  const px = await sharp(shot).removeAlpha().raw().toBuffer(), n = px.length / 3;
+  let skin = 0, room = 0;
+  for (let k = 0; k < px.length; k += 3) { if (px[k] - px[k + 1] > 22) skin++; if (px[k] < 14 && px[k + 1] < 46) room++; }
+  return { skin: skin / n, room: room / n };
+};
+const skin = async (page: Page) => (await look(page)).skin, room = async (page: Page) => (await look(page)).room;
 const show = async (page: Page) => {
   await skip(page); await page.goto('/');
   await page.locator('.portrait').evaluate((e) => e.scrollIntoView({ block: 'center', behavior: 'instant' }));
 };
 
-test('the portrait is written in characters, and the button shows the photo and back', async ({ page }) => {
+test('the portrait is made of dots, and the button shows the photo and back', async ({ page }) => {
   await show(page);
   await expect(page.getByRole('img', { name: 'Haikal in a black suit and tie' })).toBeVisible();
-  await expect.poll(() => open(page, 0.5, 0.4)).toBe(0);
+  await expect.poll(async () => { const l = await look(page); return l.skin < 0.02 && l.room < 0.6; }).toBe(true);
   await page.getByRole('button', { name: 'See my photo' }).press('Enter');
-  await expect.poll(() => open(page, 0.5, 0.4)).toBe(1);
-  await expect.poll(() => open(page, 0.06, 0.95)).toBe(1);
-  await page.getByRole('button', { name: 'Back to code' }).press('Enter');
-  await expect.poll(() => open(page, 0.5, 0.4)).toBe(0);
+  await expect.poll(() => skin(page)).toBeGreaterThan(0.7);
+  await page.getByRole('button', { name: 'Back to dots' }).press('Enter');
+  await expect.poll(() => skin(page)).toBeLessThan(0.02);
 });
 
-test('the pointer opens the photo where it passes, and it closes again', async ({ page }) => {
-  await show(page);
-  await expect.poll(() => open(page, 0.5, 0.4)).toBe(0);
-  const b = (await page.locator('.portrait canvas').boundingBox())!;
-  await page.mouse.move(b.x + b.width * 0.4, b.y + b.height * 0.4);
-  await page.mouse.move(b.x + b.width * 0.5, b.y + b.height * 0.4, { steps: 6 });
-  await expect.poll(() => open(page, 0.5, 0.4)).toBeGreaterThan(0.8);
-  await page.mouse.move(b.x + b.width + 60, b.y + 10);
-  await expect.poll(() => open(page, 0.5, 0.4)).toBe(0);
+test('with a graphics card the dots scatter under the pointer and come back, and a lost card leaves a still picture', async () => {
+  const browser = await chromium.launch({ args: ['--enable-gpu', '--ignore-gpu-blocklist'] });
+  const page = await browser.newPage({ baseURL: 'http://localhost:3100', viewport: { width: 1280, height: 850 } });
+  try {
+    await show(page);
+    const moving = () => page.locator('.portrait canvas').evaluate((c: HTMLCanvasElement) => !!c.getContext('webgl2'));
+    test.skip(!(await moving()), 'no graphics card here, so the still picture is used');
+    await page.waitForTimeout(3000);
+    const rest = await room(page), b = (await page.locator('.portrait').boundingBox())!, at = [b.x + b.width * 0.5, b.y + b.height * 0.45];
+    await page.mouse.move(at[0] - 120, at[1]); await page.mouse.move(at[0], at[1], { steps: 10 });
+    await expect.poll(() => room(page)).toBeGreaterThan(rest + 0.3);
+    await page.mouse.move(b.x + b.width + 80, at[1]);
+    await expect.poll(() => room(page)).toBeLessThan(rest + 0.08);
+    await page.locator('.portrait canvas').evaluate((c: HTMLCanvasElement) => c.getContext('webgl2')!.getExtension('WEBGL_lose_context')!.loseContext());
+    await expect.poll(moving).toBe(false);
+    await expect.poll(() => room(page)).toBeLessThan(0.6);
+    expect(await skin(page)).toBeLessThan(0.02);
+  } finally { await browser.close(); }
 });
 
 test('with less motion the portrait is there at once and the button still works', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await show(page);
-  await expect.poll(() => open(page, 0.5, 0.4)).toBe(0);
+  await expect.poll(() => room(page)).toBeLessThan(0.6);
   await page.getByRole('button', { name: 'See my photo' }).click();
-  await expect.poll(() => open(page, 0.06, 0.95)).toBe(1);
+  await expect.poll(() => skin(page)).toBeGreaterThan(0.7);
 });
 
 test('without JavaScript the photo itself is shown', async ({ browser }) => {

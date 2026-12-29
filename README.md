@@ -9,7 +9,8 @@ A web page is plain text with rules on top. So this one arrives as plain text an
 ## Worth a look
 
 - **The satin is a shader.** A small program draws it on the graphics card, first as characters of code, then as cloth. See [`components/Silk.tsx`](components/Silk.tsx).
-- **My portrait is typed.** The code reads the brightness of the photo and picks a character for each spot. Move over it, or press the button, to see the real photo. See [`components/Portrait.tsx`](components/Portrait.tsx) and [`components/ascii.ts`](components/ascii.ts).
+- **My portrait is 12,000 dots.** The code reads the brightness of the photo and sets a dot for each spot. The dots scatter under the mouse and find their way back, and a button shows the real photo. See [`components/Portrait.tsx`](components/Portrait.tsx) and [`components/ascii.ts`](components/ascii.ts).
+- **The awards sit on a dial.** Scroll, drag or use the arrow keys to turn it. With less motion it is a plain list. See [`components/Awards.tsx`](components/Awards.tsx).
 - **The chain and its four charms are solid shapes worked out from numbers.** There are no 3D models or picture files. See [`components/Charms.tsx`](components/Charms.tsx) and [`components/shapes.ts`](components/shapes.ts).
 - **The letters of my name are calculated,** so they can take any width without their strokes changing. See [`components/letters.ts`](components/letters.ts).
 - **You can switch off the CSS and the JavaScript.** What stays is the same page, still readable. See [`components/Layers.tsx`](components/Layers.tsx).
@@ -46,7 +47,7 @@ npm test
 | `components/` | The page sections, the shaders and the drawings |
 | `components/toys/` | The boat, the glove and the app you can play with |
 | `app/` | The pages and the style sheets |
-| `tests/` | 64 tests: 60 in a browser, 3 on the boat's logic, 1 on the portrait's tones |
+| `tests/` | 71 tests: 67 in a browser, 3 on the boat's logic, 1 on the portrait's tones |
 
 ## Who did what
 

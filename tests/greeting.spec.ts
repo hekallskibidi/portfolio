@@ -47,3 +47,11 @@ test('coming back from a project page skips the greeting', async ({ page }) => {
   await expect(page.locator('.stage')).toBeVisible();
   await expect(page.locator('.preloader')).toBeHidden({ timeout: 300 });
 });
+
+test('the wheel greets in many scripts, and starts and ends with Halo', async ({ page }) => {
+  await page.goto('/');
+  const words = await page.locator('.preloader li').allTextContents();
+  expect([words[0], words.at(-1)]).toEqual(['Halo', 'Halo']);
+  const scripts = ['Latin', 'Han', 'Devanagari', 'Cyrillic', 'Hiragana', 'Thai', 'Arabic', 'Hangul', 'Greek', 'Georgian', 'Ethiopic', 'Hebrew'];
+  for (const s of scripts) expect(words.some((w) => new RegExp(`\\p{Script=${s}}`, 'u').test(w)), s).toBe(true);
+});

@@ -1,153 +1,148 @@
 'use client';
-import { useEffect, useRef } from 'react';
-import { LETTERS, tones } from './ascii';
+import { useEffect, useRef, useState } from 'react';
+import { tones } from './ascii';
 import { calm } from './calm';
+import { build, card } from './gl';
 import { useLayers } from './Layers';
 
-const ROOM = [0, 29, 0]; // the same as --blue, so an empty cell cannot be seen
-const SHADES = 24; // from the suit to the shirt
+const OUT = 0.12; // the canvas is this much larger than the photo on every side, see .portrait canvas
 const STOPS = [[18, 74, 32], [62, 118, 62], [140, 158, 112], [212, 206, 176], [250, 246, 234]];
-const mix = (a: number[], b: number[], k: number) => a.map((v, i) => v + (b[i] - v) * k);
-const shade = (k: number) => { const p = k * (STOPS.length - 1), i = Math.min(STOPS.length - 2, Math.floor(p)); return mix(STOPS[i], STOPS[i + 1], p - i); };
+const shade = (k: number) => { const p = k * (STOPS.length - 1), i = Math.min(STOPS.length - 2, Math.floor(p)); return STOPS[i].map((v, j) => v + (STOPS[i + 1][j] - v) * (p - i)); };
 const page = (w: number, h: number) => {
   const el = document.createElement('canvas'); el.width = w; el.height = h;
   const c = el.getContext('2d', { willReadFrequently: true })!; c.imageSmoothingQuality = 'high';
   return c;
 };
 
-/** His photo, written in characters. The pointer wipes them off the photo, and they grow back. `photo` shows it bare. */
-export function Portrait({ photo, onFlip }: { photo: boolean; onFlip: () => void }) {
+const DOT = `#version 300 es
+in vec3 place, paint; uniform vec2 size; uniform float d; out vec3 col; out float px;
+void main() {
+  col = paint; px = place.z > 0. ? place.z * 2. * d + 1.5 : 0.; gl_PointSize = px;
+  vec2 s = place.xy / size * 2. - 1.; gl_Position = vec4(s.x, -s.y, 0., 1.);
+}`;
+const ROUND = `#version 300 es
+precision mediump float; in vec3 col; in float px; out vec4 o;
+void main() { float a = clamp(px * .5 - .25 - length(gl_PointCoord - .5) * px, 0., 1.); if (a <= 0.) discard; o = vec4(col * a, a); }`;
+
+/** His photo as a halftone. Bright dots are large and stand in front, so the face has depth: it turns a little towards the pointer.
+    The dots scatter under the pointer and find their way back, and a click sends a ring through them. `photo` shows the photo itself.
+    Without a graphics card, or with less motion, it is one still picture. */
+export function Portrait({ photo }: { photo: boolean }) {
   const { css, js } = useLayers();
   const live = css && js;
+  const [gl, setGl] = useState(true);
   const canvas = useRef<HTMLCanvasElement>(null);
   const img = useRef<HTMLImageElement>(null);
-  const spot = useRef<number[] | null>(null); // where he was clicked. The button has no place on him, so it starts at the face.
   const flip = useRef((_on: boolean) => {});
 
   useEffect(() => {
     if (!live) return;
-    const el = canvas.current!, pic = img.current!, host = el.parentElement!, c = el.getContext('2d')!, still = calm();
-    let sheet = page(1, 1), under = sheet, cols = 0, rows = 0, cw = 1, ch = 1, d = 1;
-    let tone = new Float32Array(), chance = tone, heat = tone, drawn = new Int16Array();
-    let raf = 0, last = 0, seen = false, t = 0, n = 0, born = still ? 1 : 0;
-    let on = false, wave = 1e5, from = [0, 0], at: number[] | null = null;
+    const el = canvas.current!, pic = img.current!, host = el.parentElement!;
+    const g = gl ? card(el, { alpha: true, antialias: false }) : null, dots = g && build(g, DOT, ROUND);
+    if (gl && !dots) return setGl(false); // starts again on a new canvas, a used one cannot change its kind
+    const c = gl ? null : el.getContext('2d')!, still = !g || calm();
+    let W = 0, H = 0, d = 1, n = 0, home = new Float32Array(), off = home, vel = home, out = home, paint = home;
+    let raf = 0, last = 0, seen = false, t = still ? 9 : 0, on = false, wave = 1e5;
+    let cx = -1e4, cy = -1e4, moved = 0, over = false, force = 0, yaw = 0, pitch = 0;
+    const rings: { x: number; y: number; age: number }[] = [];
+    const buffers = g && [g.createBuffer(), g.createBuffer()];
 
     const measure = () => {
-      if (!pic.naturalWidth || !el.clientWidth) return;
-      d = Math.min(2, devicePixelRatio);
-      el.width = Math.round(el.clientWidth * d); el.height = Math.round(el.clientHeight * d);
-      cw = Math.max(4, Math.round(Math.max(3.3, Math.min(6, el.clientWidth / 112)) * d)); ch = Math.round(cw * 1.72);
-      cols = Math.ceil(el.width / cw); rows = Math.ceil(el.height / ch);
-
-      // Behind the characters lies the same picture, dimmer and two by three times finer. It keeps the face his.
-      const w = cols * 2, h = rows * 3, dw = w * el.width / (cols * cw), dh = h * el.height / (rows * ch);
-      const fine = page(w, h), tiny = page(14, Math.round(14 * h / w)), soft = page(w, h);
-      fine.drawImage(pic, 0, 0, dw, dh);
-      tiny.drawImage(fine.canvas, 0, 0, tiny.canvas.width, tiny.canvas.height);
-      soft.drawImage(tiny.canvas, 0, 0, w, h);
-      const data = fine.getImageData(0, 0, w, h), all = tones(data.data, soft.getImageData(0, 0, w, h).data);
-      const size = cols * rows, sum = new Float32Array(size), count = new Uint8Array(size);
-      // The shoulders end at the edge of the photo. There the characters thin out.
-      chance = Float32Array.from({ length: size }, (_, i) => { const v = Math.sin(i * 12.9898 + 4.1) * 43758.5453; return v - Math.floor(v); });
-      const gone = (i: number) => { const x = ((i % cols) + 0.5) * cw / el.width; return Math.min(x, 1 - x) / 0.13 < chance[i]; };
-      all.forEach((v, k) => {
-        const x = k % w, i = Math.floor((k - x) / w / 3) * cols + (x >> 1), seen = v >= 0 && !gone(i);
-        if (seen) { sum[i] += v; count[i]++; }
-        data.data.set([...(seen ? mix(ROOM, shade(v), 0.52) : ROOM), 255], k * 4);
-      });
-      tone = sum.map((v, i) => count[i] > 2 ? v / count[i] : -1);
-      fine.putImageData(data, 0, 0);
-      under = page(cols * cw, rows * ch); under.drawImage(fine.canvas, 0, 0, cols * cw, rows * ch);
-      heat = new Float32Array(size); drawn = new Int16Array(size).fill(-1);
-
-      // Every character in every colour, drawn once.
-      sheet = page(cw * LETTERS.length, ch * SHADES);
-      sheet.font = `700 ${ch * 1.02}px ui-monospace, Consolas, monospace`; sheet.textAlign = 'center'; sheet.textBaseline = 'middle';
-      for (let r = 0; r < SHADES; r++) {
-        sheet.fillStyle = `rgb(${shade(r / (SHADES - 1)).map(Math.round)})`;
-        [...LETTERS].forEach((x, i) => sheet.fillText(x, (i + 0.5) * cw, (r + 0.52) * ch, cw * 1.15));
+      W = host.clientWidth; H = host.clientHeight; n = 0;
+      if (!pic.naturalWidth || !W) return;
+      d = Math.min(2, devicePixelRatio); el.width = Math.round(W * (1 + 2 * OUT) * d); el.height = Math.round(H * (1 + 2 * OUT) * d);
+      const step = Math.max(3.6, W / 127), high = step * 0.866, cols = Math.ceil(W / step), rows = Math.ceil(H / high), w = cols * 2, h = rows * 2;
+      const fine = page(w, h); fine.drawImage(pic, 0, 0, w, h);
+      const blur = (k: number) => { const s = page(k, Math.round(k * h / w)), b = page(w, h); s.drawImage(fine.canvas, 0, 0, s.canvas.width, s.canvas.height); b.drawImage(s.canvas, 0, 0, w, h); return b.getImageData(0, 0, w, h).data; };
+      const all = tones(fine.getImageData(0, 0, w, h).data, blur(14)), form = blur(30), list: number[][] = [];
+      for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) {
+        const i = y * 2 * w + Math.min(w - 1, x * 2 + (y & 1)), v = all[i];
+        if (v < 0) continue;
+        const s = Math.sin((y * cols + x) * 12.9898 + 4.1) * 43758.5453, luck = s - Math.floor(s), X = (x + (y & 1) / 2 + 0.25) * step, Y = (y + 0.5) * high;
+        if (Math.min(X / W, 1 - X / W) / 0.13 < luck) continue; // the shoulders end at the edge of the photo, there the dots thin out
+        const bright = (form[i * 4] * 0.3 + form[i * 4 + 1] * 0.59 + form[i * 4 + 2] * 0.11) / 255, head = Math.sqrt(Math.max(0, 1 - ((X / W - 0.5) / 0.34) ** 2 - ((Y / H - 0.4) / 0.42) ** 2));
+        list.push([X, Y, step * (0.13 + 0.47 * v ** 0.8), bright * 0.55 + head * 0.75 - 0.3, luck, v]);
       }
-      paint();
-    };
-
-    // What a cell shows: 0 the bare photo, 1 nothing yet, from 2 on a character in a colour.
-    const cell = (i: number) => {
-      const x = i % cols, y = (i - x) / cols, k = chance[i];
-      const passed = Math.hypot(x * cw / d - from[0], y * ch / d - from[1]) + k * 70 < wave;
-      if ((passed ? on : !on) || heat[i] > 0.12 + k * 0.5) return 0;
-      const grown = born * 1.45 - y / rows - k * 0.4; // it is written from the hair down
-      if (grown < 0) return 1;
-      if (tone[i] < 0) return 2;
-      let v = tone[i], ink = v;
-      if (!still) v += 0.055 * Math.sin(x * 0.11 + y * 0.16 - t * 1.3 + k * 2);
-      if (grown < 0.06) { v = k; ink = 1; }
-      const letter = Math.max(1, Math.min(LETTERS.length - 1, Math.round(v * (LETTERS.length - 1))));
-      return 2 + letter + LETTERS.length * Math.min(SHADES - 1, Math.floor(ink * SHADES));
-    };
-    const paint = () => {
-      for (let i = 0; i < tone.length; i++) {
-        const next = cell(i);
-        if (next === drawn[i]) continue;
-        drawn[i] = next;
-        const x = (i % cols) * cw, y = Math.floor(i / cols) * ch;
-        if (!next) { c.clearRect(x, y, cw, ch); continue; }
-        if (next === 1) { c.fillStyle = `rgb(${ROOM})`; c.fillRect(x, y, cw, ch); continue; }
-        c.drawImage(under.canvas, x, y, cw, ch, x, y, cw, ch);
-        if (next > 2) c.drawImage(sheet.canvas, ((next - 2) % LETTERS.length) * cw, Math.floor((next - 2) / LETTERS.length) * ch, cw, ch, x, y, cw, ch);
+      list.sort((a, b) => a[3] - b[3]); n = list.length;
+      home = new Float32Array(list.flatMap((p) => p.slice(0, 5))); paint = new Float32Array(list.flatMap((p) => shade(p[5]).map((v) => v / 255)));
+      off = new Float32Array(n * 2); vel = new Float32Array(n * 2); out = new Float32Array(n * 3);
+      if (g && dots && buffers) for (const [i, name, data] of [[0, 'paint', paint], [1, 'place', out]] as const) {
+        const at = g.getAttribLocation(dots.program, name);
+        g.bindBuffer(g.ARRAY_BUFFER, buffers[i]); g.bufferData(g.ARRAY_BUFFER, data, i ? g.DYNAMIC_DRAW : g.STATIC_DRAW);
+        g.enableVertexAttribArray(at); g.vertexAttribPointer(at, 3, g.FLOAT, false, 0, 0);
       }
+      if (still) frame(0);
     };
 
-    const tick = (now: number) => {
-      const s = Math.min(0.05, (now - last) / 1000); last = now; t += s;
-      born = Math.min(1, born + s / 1.9); wave += s * 1500;
-      const fade = Math.exp(-s / 0.75);
-      let hot = 0;
-      for (let i = 0; i < heat.length; i++) { heat[i] *= fade; if (heat[i] > hot) hot = heat[i]; }
-      if (born < 1 || wave < 3000 || hot > 0.04 || n++ % 4 === 0) paint(); // at rest the letters change 15 times a second, to save the battery
-      raf = seen ? requestAnimationFrame(tick) : 0;
-    };
-    const wipe = (e: PointerEvent) => {
-      const r = el.getBoundingClientRect(), p = [e.clientX - r.x, e.clientY - r.y], q = at ?? p, reach = Math.max(46, r.width * 0.13), w = cw / d, h = ch / d;
-      at = p;
-      const steps = Math.ceil(Math.hypot(p[0] - q[0], p[1] - q[1]) / (reach / 2)) || 1;
-      for (let j = 1; j <= steps; j++) {
-        const X = q[0] + (p[0] - q[0]) * j / steps, Y = q[1] + (p[1] - q[1]) * j / steps;
-        for (let y = Math.max(0, Math.floor((Y - reach) / h)); y < Math.min(rows, (Y + reach) / h); y++) for (let x = Math.max(0, Math.floor((X - reach) / w)); x < Math.min(cols, (X + reach) / w); x++) {
-          const far = Math.hypot((x + 0.5) * w - X, (y + 0.5) * h - Y) / reach;
-          if (far < 1) heat[y * cols + x] = Math.max(heat[y * cols + x], Math.min(1, 1.5 * (1 - far * far)));
+    const step = (s: number) => {
+      const k = Math.min(1, s * 60), reach = W * 0.14, r = host.getBoundingClientRect(), mx = cx - r.x, my = cy - r.y, near = over && mx > 0 && mx < W && my > 0 && my < H;
+      t += s; wave += s * 1500; force = Math.min(1.6, (force + (near ? moved / 60 : 0)) * Math.exp(-s * 3.2)); moved = 0;
+      const ease = 1 - Math.exp(-s * 4);
+      yaw += ((over ? cx / innerWidth * 2 - 1 : Math.sin(t * 0.7) * 0.35) - yaw) * ease; pitch += ((over ? cy / innerHeight * 2 - 1 : Math.cos(t * 0.5) * 0.2) - pitch) * ease;
+      for (const w of rings) w.age += s;
+      while (rings[0]?.age > 1.6) rings.shift();
+      for (let i = 0; i < n; i++) {
+        const p = i * 5, q = i * 2, x = home[p], y = home[p + 1], z = home[p + 3], luck = home[p + 4];
+        let fx = 0, fy = 0, big = 0;
+        if (near) { const dx = x + off[q] - mx, dy = y + off[q + 1] - my, far = Math.hypot(dx, dy); if (far < reach) { const f = (1 - far / reach) ** 1.5 * (0.9 + force * 1.7) * (0.5 + luck) / (far + 1); fx = dx * f; fy = dy * f; } }
+        for (const w of rings) {
+          const dx = x - w.x, dy = y - w.y, far = Math.hypot(dx, dy), ring = 1 - Math.abs(far - w.age * W * 1.05) / (W * 0.07);
+          if (ring > 0) { const f = ring * (1 - w.age / 1.6) * 0.55; fx += dx / (far + 1) * f; fy += dy / (far + 1) * f; big += f * 1.1; }
         }
+        vel[q] = (vel[q] + (fx * W / 585 - off[q] * 0.035) * k) * 0.9 ** k; vel[q + 1] = (vel[q + 1] + (fy * W / 585 - off[q + 1] * 0.035) * k) * 0.9 ** k;
+        off[q] += vel[q] * k; off[q + 1] += vel[q + 1] * k;
+        // It is set from the hair down when you reach it.
+        const born = Math.min(1, Math.max(0, t * 1.1 - y / H * 0.8 - luck * 0.35) / 0.45), there = 1 - (1 - born) ** 3, lift = Math.min(1, Math.hypot(off[q], off[q + 1]) / 40);
+        const passed = Math.min(1, Math.max(0, (wave - Math.hypot(x - W * 0.5, y - H * 0.38) - luck * 40) / 50)), shown = on ? 1 - passed : passed;
+        out[i * 3] = W * OUT + x + off[q] + yaw * z * W * 0.05 + (luck - 0.5) * 60 * (1 - there);
+        out[i * 3 + 1] = H * OUT + y + off[q + 1] + pitch * z * W * 0.03 - 70 * (1 - there) * (0.4 + luck);
+        out[i * 3 + 2] = home[p + 2] * there * shown * (1 + big + lift * luck * 0.7) * (1 + z * 0.06);
       }
     };
-    const leave = () => { at = null; };
-    flip.current = (to) => {
-      if (to === on) return;
-      on = to; from = spot.current ?? [el.clientWidth * 0.5, el.clientHeight * 0.38]; spot.current = null;
-      heat.fill(0); wave = still ? 1e5 : 0;
-      if (still) paint();
+    const frame = (s: number) => {
+      if (!n) return;
+      step(s);
+      host.style.setProperty('--wave', `${Math.min(wave, 5000).toFixed(0)}px`); host.style.setProperty('--in', on ? '#000' : '#0000'); host.style.setProperty('--out-of', on ? '#0000' : '#000');
+      if (c) {
+        c.setTransform(d, 0, 0, d, 0, 0); c.clearRect(0, 0, el.width, el.height);
+        for (let i = 0; i < n; i++) { c.fillStyle = `rgb(${[0, 1, 2].map((j) => Math.round(paint[i * 3 + j] * 255))})`; c.beginPath(); c.arc(out[i * 3], out[i * 3 + 1], out[i * 3 + 2], 0, 7); c.fill(); }
+      } else if (g && dots && buffers) {
+        g.viewport(0, 0, el.width, el.height); g.clearColor(0, 0, 0, 0); g.clear(g.COLOR_BUFFER_BIT); g.enable(g.BLEND); g.blendFunc(g.ONE, g.ONE_MINUS_SRC_ALPHA);
+        g.useProgram(dots.program); g.uniform2f(dots.at('size'), W * (1 + 2 * OUT), H * (1 + 2 * OUT)); g.uniform1f(dots.at('d'), d);
+        g.bindBuffer(g.ARRAY_BUFFER, buffers[1]); g.bufferSubData(g.ARRAY_BUFFER, 0, out); g.drawArrays(g.POINTS, 0, n);
+      }
     };
+    const tick = (now: number) => { raf = seen ? requestAnimationFrame(tick) : 0; frame(Math.min(0.05, (now - last) / 1000)); last = now; };
 
-    const ro = new ResizeObserver(measure);
-    ro.observe(el);
-    pic.addEventListener('load', measure);
-    // It waits with writing until a good part of it can be seen.
+    flip.current = (to) => { if (to === on) return; on = to; wave = still ? 1e5 : 0; if (still) frame(0); };
+    const move = (e: PointerEvent) => { if (over) moved += Math.hypot(e.clientX - cx, e.clientY - cy); over = true; cx = e.clientX; cy = e.clientY; };
+    const leave = () => { over = false; }, lift = (e: PointerEvent) => { if (e.pointerType !== 'mouse') over = false; };
+    const press = (e: MouseEvent) => { const r = host.getBoundingClientRect(); rings.push({ x: e.clientX - r.x, y: e.clientY - r.y, age: 0 }); };
+    const lost = (e: Event) => { e.preventDefault(); setGl(false); };
+
+    const ro = new ResizeObserver(measure); ro.observe(host);
+    pic.addEventListener('load', measure); el.addEventListener('webglcontextlost', lost);
+    // It waits until a good part of it can be seen.
     const io = new IntersectionObserver(([e]) => {
-      seen = e.isIntersecting && (born > 0 || e.intersectionRatio > 0.25);
+      seen = e.isIntersecting && (t > 0 || e.intersectionRatio > 0.25);
       if (seen && !still && !raf) { last = performance.now(); raf = requestAnimationFrame(tick); }
     }, { threshold: [0, 0.3] });
-    io.observe(el);
-    if (!still) { host.addEventListener('pointermove', wipe, { passive: true }); host.addEventListener('pointerleave', leave); }
+    io.observe(host);
+    if (!still) { addEventListener('pointermove', move, { passive: true }); addEventListener('pointerup', lift); addEventListener('pointercancel', lift); document.addEventListener('pointerleave', leave); host.addEventListener('click', press); }
     return () => {
-      seen = false; cancelAnimationFrame(raf); ro.disconnect(); io.disconnect(); pic.removeEventListener('load', measure);
-      host.removeEventListener('pointermove', wipe); host.removeEventListener('pointerleave', leave); flip.current = () => {};
+      seen = false; cancelAnimationFrame(raf); ro.disconnect(); io.disconnect(); flip.current = () => {};
+      pic.removeEventListener('load', measure); el.removeEventListener('webglcontextlost', lost); host.removeEventListener('click', press);
+      removeEventListener('pointermove', move); removeEventListener('pointerup', lift); removeEventListener('pointercancel', lift); document.removeEventListener('pointerleave', leave);
+      for (const name of ['--wave', '--in', '--out-of']) host.style.removeProperty(name); // the photo again
     };
-  }, [live]);
+  }, [live, gl]);
 
-  useEffect(() => flip.current(photo), [photo, live]);
+  useEffect(() => flip.current(photo), [photo, live, gl]);
 
   return (
-    <div className="portrait" onClick={live ? (e) => { const r = e.currentTarget.getBoundingClientRect(); spot.current = [e.clientX - r.x, e.clientY - r.y]; onFlip(); } : undefined}>
+    <div className="portrait">
       <img ref={img} src="/haikal-cut.webp" width={870} height={1050} alt="Haikal in a black suit and tie" style={css ? undefined : { width: 240, height: 'auto' }} />
-      {live && <canvas ref={canvas} aria-hidden="true" />}
+      {live && <canvas key={String(gl)} ref={canvas} aria-hidden="true" />}
     </div>
   );
 }

@@ -24,16 +24,6 @@ test('the whole record is listed, with and without CSS', async ({ page }) => {
   await expect(page.locator('canvas, .name')).toHaveCount(0);
 });
 
-test('the medal follows the award you are reading', async ({ page }) => {
-  await page.goto('/');
-  const row = (n: number) => page.locator('.award-list li').nth(n);
-  for (const n of [0, 5, 13]) {
-    await row(n).evaluate((e) => { const r = e.getBoundingClientRect(); scrollBy({ top: r.top + r.height / 2 - innerHeight / 2, behavior: 'instant' }); });
-    await expect(row(n)).toHaveAttribute('data-on', 'true');
-    await expect(page.locator('.medal span')).toHaveText(awards[n].front);
-  }
-});
-
 test('the letters of the name make room under the pointer', async ({ page }) => {
   await page.goto('/');
   await page.waitForTimeout(3500);

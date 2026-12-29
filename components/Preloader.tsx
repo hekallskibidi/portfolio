@@ -1,4 +1,5 @@
-const WORDS = ['Halo', 'Hello', 'Hola', 'Bonjour', 'Ciao', 'Hallo', 'مرحبا', '안녕', 'こんにちは', 'Halo'];
+// Each in its own script. The visitor's system draws the letters that Anybody does not have.
+const WORDS = ['Halo', 'Hello', '你好', 'नमस्ते', 'Bonjour', 'Привет', 'こんにちは', 'สวัสดี', 'مرحبا', '안녕', 'Γεια', 'გამარჯობა', 'ሰላም', 'שלום', 'Halo'];
 
 // Runs while the page is still arriving, so the greeting is there from the first frame and does not wait for the other scripts.
 // The browser plays the wheel on its own thread (element.animate): loading the page cannot make it stutter.
@@ -9,8 +10,8 @@ const d=document.documentElement.dataset,type=performance.getEntriesByType('navi
 if(type==='back_forward'||type!=='reload'&&document.referrer.startsWith(location.origin+'/'))return;
 d.load='on';
 const still=d.motion!=='on'&&matchMedia('(prefers-reduced-motion: reduce)').matches;
-const items=[...ul.children],last=still?3:items.length-1,HOLD=300,TURN=still?1500:2000,STEPS=60;
-const at=(s)=>{const k=Math.max(0,(s/STEPS*(HOLD+TURN)-HOLD)/TURN);return last*(still?k:k<.5?4*k**3:1-(2-2*k)**3/2)};
+const items=[...ul.children],last=still?3:items.length-1,HOLD=300,TURN=still?1500:2600,STEPS=60;
+const at=(s)=>{const k=Math.max(0,(s/STEPS*(HOLD+TURN)-HOLD)/TURN);return last*(still?k:.5-Math.cos(Math.PI*k)/2)};
 const run=(el,look)=>el.animate(Array.from({length:STEPS+1},(_,s)=>look(at(s))),{duration:HOLD+TURN,fill:'both'});
 const all=items.map((el,i)=>run(el,(a)=>{const far=Math.abs(i-a);return still
 ?{opacity:Math.min(1,Math.max(0,1.5-2*far)),transform:'translateY('+-(i+.5)*100+'%)'}

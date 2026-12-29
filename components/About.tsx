@@ -14,7 +14,6 @@ export function About() {
   const root = useRef<HTMLElement>(null);
   const [tags, setTags] = useState<Tag[]>([]);
   const [photo, setPhoto] = useState(false);
-  const flip = () => setPhoto(!photo);
 
   useEffect(() => {
     if (!live) return;
@@ -48,10 +47,10 @@ export function About() {
           ))}
         </span>
       </h2>
-      <Portrait photo={photo} onFlip={flip} />
+      <Portrait photo={photo} />
       <div className="told">
         <p data-tag={about}><ScrollText text={about} /></p>
-        {live && <button type="button" className="btn" onClick={flip}>{photo ? 'Back to code' : 'See my photo'}</button>}
+        {live && <button type="button" className="btn" onClick={() => setPhoto(!photo)}>{photo ? 'Back to dots' : 'See my photo'}</button>}
       </div>
       {live && (
         <div className="lens" aria-hidden="true">

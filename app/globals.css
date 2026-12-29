@@ -223,10 +223,10 @@ html[data-load=out] .preloader ul { translate: 0 -.9em; transition: translate .6
 main > .about { position: relative; overflow: clip; background: var(--blue); }
 main > .about { display: grid; grid-template-columns: minmax(0, 46fr) minmax(0, 54fr); gap: 0 var(--pad); align-items: center; padding-bottom: 0; }
 .about > h2 { grid-column: 1 / -1; margin-bottom: clamp(24px, 4vh, 44px); }
-/* His photo stands on the lower edge of the section, written in characters (components/Portrait.tsx). */
+/* His photo stands on the lower edge of the section, set in dots (components/Portrait.tsx). */
 .portrait { position: relative; align-self: end; width: min(100%, 76svh); cursor: pointer; -webkit-tap-highlight-color: transparent; }
-.portrait img { display: block; width: 100%; height: auto; filter: saturate(.8) brightness(.94); mask-image: linear-gradient(90deg, #0000, #000 13% 87%, #0000); }
-.portrait canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.portrait img { display: block; width: 100%; height: auto; filter: saturate(.8) brightness(.94); mask-image: linear-gradient(90deg, #0000, #000 13% 87%, #0000), radial-gradient(circle at 50% 38%, var(--in, #000) var(--wave, 0px), var(--out-of, #000) calc(var(--wave, 0px) + 60px)); mask-composite: intersect; }
+.portrait canvas { position: absolute; inset: -12%; width: 124%; height: 124%; pointer-events: none; } /* room for the dots that fly off */
 html:not([data-js=on]) :is(.portrait canvas, .told .btn) { display: none; }
 @media (max-width: 809px) { main > .about { grid-template-columns: minmax(0, 1fr); } .portrait { order: 3; width: auto; margin: 32px calc(var(--pad) * -1) 0; } }
 .about .told p { margin: 0 0 32px; max-width: 27ch; font: 500 clamp(24px, 3vw, 44px)/1.28 var(--display); text-wrap: pretty; }
@@ -301,6 +301,51 @@ main > .skills { background: #171717; }
 }
 .award-list li[data-on=false] { opacity: .5; }
 .award-list li[data-on=true] h3 { font-stretch: 108%; }
+html:not([data-js=on]) .award-list { padding-top: 0; }
+/* The dial: every name sits on a circle around the medal, --d steps away from the pointer (components/Awards.tsx). */
+@media (prefers-reduced-motion: no-preference) {
+  html[data-js=on] .awards > h2 { margin-bottom: 0; }
+  html[data-js=on] .dial { height: calc(100svh + 13 * 13svh); margin: -5svh calc(var(--pad) * -1) 0; --m: min(21vw, 37svh); --r: calc(var(--m) + clamp(22px, 3vw, 46px)); --cx: calc(var(--pad) + var(--m)); --cy: 50svh; --step: 14deg; --fade: .1; --side: 30px; --name: clamp(20px, min(2.6vw, 4.6svh), 58px); }
+  html[data-js=on] .awards-in { display: block; position: sticky; top: 0; height: 100svh; overflow: clip; cursor: grab; user-select: none; -webkit-user-select: none; }
+  html[data-js=on] .awards-in:active { cursor: grabbing; }
+  html[data-js=on] .awards-in:focus-visible { outline-offset: -8px; }
+  html[data-js=on] .medal span { font-size: min(var(--m) * .18, var(--m) * .84 / var(--len)); }
+  html[data-js=on] .medal { position: absolute; top: calc(var(--cy) - var(--m)); left: calc(var(--cx) - var(--m)); width: calc(var(--m) * 2); height: calc(var(--m) * 2); margin: 0; background: none; }
+  .ring { position: absolute; left: calc(var(--cx) - var(--r)); top: calc(var(--cy) - var(--r)); width: calc(var(--r) * 2); height: calc(var(--r) * 2); mask-image: linear-gradient(90deg, #0000 48%, #000 88%); }
+  .ring::before { content: ""; position: absolute; inset: 0; border-radius: 50%; rotate: calc(var(--p, 0) * var(--step) * -1); background: repeating-conic-gradient(from calc(90deg - .15deg), var(--mark) 0 .3deg, #0000 0 2.8deg); mask-image: radial-gradient(closest-side, #0000 calc(100% - 10px), #000 calc(100% - 9px)); opacity: .55; }
+  .ring::after { content: ""; position: absolute; top: calc(50% - 1px); right: -14px; width: 30px; height: 2px; background: #e2b254; }
+  html[data-js=on] .award-list { padding: 0; }
+  html[data-js=on] .award-list li {
+    --a: calc(var(--d) * var(--step)); --off: max(var(--d), -1 * var(--d)); position: absolute; left: calc(var(--cx) + var(--r) + var(--side)); top: calc(var(--cy) - var(--name) * .55); display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 16px; padding: 0; border: 0;
+    width: calc(100vw - var(--cx) - var(--r) - var(--side) - 14px); cursor: pointer; transition: none;
+    transform: translate(calc(var(--r) * (cos(var(--a)) - 1)), calc(var(--r) * sin(var(--a)))); opacity: calc((1 - .4 * min(1, var(--off)) - var(--fade) * max(0, var(--off) - 1)) * clamp(0, 5 - var(--off), 1)); /* past four steps the names would pile up */
+  }
+  html[data-js=on] .award-list h3 { font-size: var(--name); white-space: nowrap; }
+  html[data-js=on] .award-list li::after { content: ""; flex: 0 0 100%; order: 1; } /* the detail starts on its own line */
+  html[data-js=on] .award-list p { font-size: clamp(17px, 1.15vw, 24px); line-height: 1.2; white-space: nowrap; }
+  html[data-js=on] .award-list p:not(.won) { order: 2; margin-top: 2px; opacity: 0; transition: opacity .3s; }
+  html[data-js=on] .award-list li[data-on=true] p { opacity: 1; }
+  @media (max-width: 1200px) { html[data-js=on] .award-list li[data-on=true] h3 { font-stretch: 94%; } }
+  @media (max-height: 500px) {
+    html[data-js=on] .dial { --step: 18deg; --side: 22px; }
+    html[data-js=on] .award-list li { column-gap: 8px; }
+    html[data-js=on] .award-list p { font-size: 13.5px; }
+    html[data-js=on] .award-list li[data-on=true] h3 { font-stretch: 88%; }
+  }
+  /* Phones held upright: the medal hangs above, and the middle of the dial is off the left edge. */
+  @media (max-width: 809px) and (orientation: portrait) {
+    html[data-js=on] .dial { margin-top: -60px; --m: min(15.5svh, 40vw); --r: 46svh; --cx: calc(20px - var(--r)); --cy: 63svh; --step: 9.6deg; --fade: .25; --side: 26px; --name: clamp(19px, 5.4vw, 34px); }
+    html[data-js=on] .medal { top: 92px; left: calc(50% - var(--m)); }
+    html[data-js=on] .award-list li { column-gap: 8px; }
+    html[data-js=on] .award-list p { font-size: min(16px, 3.9vw); }
+    .ring { mask-image: linear-gradient(#0000 22%, #000 40% 60%, #0000 78%); }
+    .ring::before { background: repeating-conic-gradient(from calc(90deg - .1deg), var(--mark) 0 .2deg, #0000 0 1.92deg); }
+    .ring::after { right: -8px; width: 18px; }
+    html[data-js=on] .award-list h3 { font-stretch: 70%; }
+    html[data-js=on] .award-list li[data-on=true] h3 { font-stretch: 90%; }
+  }
+}
+@media (hover: hover) { .award-list li[data-on=false]:hover h3 { font-stretch: 92%; } }
 
 /* ---------- DevFest: a badge on a strap (components/DevFest.tsx) ---------- */
 main > .devfest { position: relative; overflow: clip; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 var(--pad); background: linear-gradient(160deg, #5a0823, var(--visited) 55%, #22000c); }
