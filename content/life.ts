@@ -66,9 +66,10 @@ export const education = [
   { place: 'Bina Qurani Boarding School', text: 'Bogor, 2022 to 2025' },
 ];
 
+// `say` is the same line in each language. In Japanese the spaces only mark where the line may break.
 export const languages = [
-  { place: 'Indonesian', text: 'Fluent' }, { place: 'English', text: 'Fluent' },
-  { place: 'Japanese', text: 'Basic' }, { place: 'German', text: 'Basic' },
+  { place: 'Indonesian', text: 'Fluent', code: 'id', say: 'Saya mencari tempat magang.' }, { place: 'English', text: 'Fluent', code: 'en', say: 'I am looking for an internship.' },
+  { place: 'Japanese', text: 'Basic', code: 'ja', say: 'インターンシップを 探しています。' }, { place: 'German', text: 'Basic', code: 'de', say: 'Ich suche ein Praktikum.' },
 ];
 
 // Facts from his CV and the certificates. A paper is shown only where he has given one.

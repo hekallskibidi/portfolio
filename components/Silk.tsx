@@ -83,7 +83,7 @@ export function Silk({ eye, zoom, onFail }: { eye: RefObject<Box>; zoom: RefObje
   fail.current = onFail;
 
   useEffect(() => {
-    const el = canvas.current!, host = el.parentElement!, still = calm();
+    const el = canvas.current!, host = el.closest('section')!, still = calm();
     const gl = card(el, { alpha: false, antialias: false, depth: false });
     const cloth = gl && build(gl, QUAD, CLOTH), wave = gl && build(gl, QUAD, WAVE);
     if (!gl || !cloth || !wave) return fail.current();

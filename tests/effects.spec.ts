@@ -2,7 +2,7 @@ import { test, expect, chromium, type Page } from '@playwright/test';
 import { marquee, tech } from '../content/site';
 import sharp from 'sharp';
 import { land } from '../components/land';
-import { abroad, pins, quotes, volunteering } from '../content/life';
+import { abroad, pins, quotes, volunteering, languages } from '../content/life';
 
 const skip = (page: Page) => page.addInitScript(() => Object.defineProperty(document, 'referrer', { value: location.origin + '/' }));
 const show = async (page: Page, sel: string, block: ScrollLogicalPosition = 'center') => {
@@ -88,12 +88,32 @@ test('a volunteering card opens under the mouse and with the keyboard', async ({
   await expect.poll(async () => [await text(2), await text(1)]).toEqual([0, 1]);
 });
 
-test('the paper rolls off a certificate', async ({ page }) => {
-  await show(page, '.peel');
-  const k = () => page.locator('.peel').first().evaluate((e) => +getComputedStyle(e).getPropertyValue('--k'));
-  expect(await k()).toBeLessThan(0.2);
-  await page.locator('.peel').first().hover();
-  await expect.poll(k).toBeGreaterThan(0.9);
+test('certificates come out of the folder in turns, and the course under the mouse gets its own', async ({ page }) => {
+  await show(page, '.folder');
+  const out = () => page.locator('.folder a[data-out=true]').getAttribute('href'), first = await out();
+  await expect.poll(out, { timeout: 5000 }).not.toBe(first);
+  const row = page.locator('.training li').nth(1);
+  await row.hover();
+  await expect.poll(out).toContain('sanbercode'); await expect(row).toHaveAttribute('data-on', 'true');
+  await page.waitForTimeout(3200); expect(await out()).toContain('sanbercode'); // it waits while the mouse is there
+  const top = (q: string) => page.locator(q).evaluate((e) => e.getBoundingClientRect().top);
+  expect(await top('.folder a[data-out=true]')).toBeLessThan(await top('.folder .front') - 60);
+});
+
+test('volunteering cards open in turns until the visitor picks one', async ({ page }) => {
+  await show(page, '.give ul'); await page.mouse.move(2, 2);
+  const on = () => page.locator('.give li').evaluateAll((l) => l.findIndex((e) => (e as HTMLElement).dataset.on === 'true'));
+  const was = await on(); await expect.poll(on, { timeout: 6000 }).not.toBe(was);
+  await page.locator('.give li').nth(2).hover(); await page.mouse.move(2, 2);
+  await page.waitForTimeout(3800); expect(await on()).toBe(2);
+});
+
+test('the search for an internship is said in every language he lists, one at a time', async ({ page }) => {
+  await show(page, '.rest');
+  const seen = new Set<string>();
+  await expect.poll(async () => { seen.add((await page.locator('.say [data-on=true]').getAttribute('lang'))!); return seen.size; }, { timeout: 16000 }).toBe(languages.length);
+  await expect(page.locator('.say [data-on=true]')).toHaveCount(1);
+  await expect(page.locator('.rest .pairs [data-on=true]')).toHaveCount(1);
 });
 
 test.describe('less motion', () => {
@@ -104,6 +124,8 @@ test.describe('less motion', () => {
     expect(new Set(await page.locator('.tech li').evaluateAll((l) => l.map((e) => { const r = e.getBoundingClientRect(); return `${r.x} ${r.y}`; }))).size).toBe(tech.length);
     await expect(page.locator('.whole')).toBeVisible(); await expect(page.locator('.typed')).toBeHidden();
     await expect(page.locator('.pick')).toHaveCount(0);
+    const still = () => page.evaluate(() => ['.folder', '.give ul', '.say'].map((q) => [...document.querySelectorAll(`${q} [data-on], ${q} [data-out]`)].map((e) => (e as HTMLElement).dataset.on ?? (e as HTMLElement).dataset.out).join()).join('|'));
+    const was = await still(); await show(page, '.folder'); await page.waitForTimeout(3400); expect(await still()).toBe(was);
   });
 });
 
@@ -115,7 +137,8 @@ test('without JavaScript everything new is plain text', async ({ browser }) => {
   await expect(page.locator('.marquee p')).toBeVisible();
   await expect(page.locator('.gild p')).toHaveText('I compete.');
   for (const a of abroad) await expect(page.locator('.abroad').getByText(a.text)).toBeVisible();
-  await expect(page.locator('.sheet').first()).toBeHidden();
+  await expect(page.locator('.folder')).toBeHidden(); await expect(page.locator('.say')).toBeHidden();
+  expect(await page.locator('.training li img').evaluateAll((l) => l.every((i) => i.getBoundingClientRect().width > 100))).toBe(true);
 });
 
 test('the page keeps its height while the scripts load, so a menu link lands where it should', async ({ page, browser }) => {
