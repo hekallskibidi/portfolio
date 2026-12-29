@@ -35,32 +35,21 @@ test('every tool takes its turn, eight at a time', async ({ page }) => {
   expect(await page.locator('.tech img').evaluateAll((l) => (l as HTMLImageElement[]).every((i) => i.naturalWidth > 0))).toBe(true);
 });
 
-test('logos stay in their place: three places are covered, and what is in them goes round', async ({ page }) => {
-  test.setTimeout(60000);
+test('every logo has one place, where two of them turn over like a coin', async ({ page }) => {
   await show(page, '.tech ul');
-  // Looks at every frame: which logo is where, which places are fully covered, and whether a logo ever stands between two places.
-  const rounds = await page.evaluate(() => new Promise<{ was: Record<string, number>; now: Record<string, number>; open: number[]; between: number }[]>((done) => {
-    const ul = document.querySelector('.tech ul')!, rounds: { was: Record<string, number>; now: Record<string, number>; open: number[]; between: number }[] = [];
-    const cols = 4, all = () => [...ul.querySelectorAll<HTMLElement>('li[data-on=true]')], read = () => Object.fromEntries(all().map((e) => [e.textContent!.trim(), +e.style.getPropertyValue('--c')]));
-    let was = read(), between = 0;
-    const look = () => {
-      const now = read(), box = ul.getBoundingClientRect(), w = box.width / cols, h = box.height / 2;
-      between = Math.max(between, ...all().map((e) => { const r = e.getBoundingClientRect(), c = +e.style.getPropertyValue('--c'); return Math.hypot(r.x - box.x - (c % cols) * w, r.y - box.y - Math.floor(c / cols) * h); }));
-      const places = Object.keys({ ...was, ...now }).filter((k) => was[k] !== now[k]).flatMap((k) => [was[k], now[k]]).filter((c) => c !== undefined);
-      // The moment something changed, its place must still be under the cover.
-      if (places.length) { rounds.push({ was, now, between, open: [...new Set(places)].filter((c) => !/inset\(0(px|%)?( 0(px|%)?)*\)/.test(getComputedStyle(document.querySelectorAll('.tech .covers i')[c]).clipPath)) }); was = now; }
-      if (rounds.length < 4) requestAnimationFrame(look); else done(rounds);
-    };
-    look();
-  }));
-  for (const { was, now, open, between } of rounds) {
-    expect(Object.values(now).sort()).toEqual([0, 1, 2, 3, 4, 5, 6, 7]);
-    const at = (deal: Record<string, number>, c: number) => Object.keys(deal).find((k) => deal[k] === c)!, places = [0, 1, 2, 3, 4, 5, 6, 7].filter((c) => at(was, c) !== at(now, c));
-    expect(places).toHaveLength(3);
-    expect(open).toEqual([]); expect(between).toBeLessThan(1);
-    expect(places.filter((c) => at(now, c) in was).length).toBeGreaterThanOrEqual(2); // at least two of them come from another place on the board
+  const read = () => page.locator('.tech li').evaluateAll((l) => l.map((e) => { const r = e.getBoundingClientRect(), box = e.parentElement!.getBoundingClientRect(); return { name: e.textContent!.trim(), on: (e as HTMLElement).dataset.on === 'true', place: +getComputedStyle(e).getPropertyValue('--c'), turned: getComputedStyle(e).transform, x: r.x + r.width / 2 - box.x, w: box.width / 4 }; }));
+  const first = await read(), side = new Set<string>();
+  for (let i = 0; i < 40; i++) {
+    const now = await read();
+    now.forEach((l, k) => {
+      expect(l.place).toBe(first[k].place); expect(l.turned).toContain('matrix'); // without the turn both sides would show at once
+      expect(Math.abs(l.x - (l.place % 4 + 0.5) * l.w)).toBeLessThan(l.w * 0.2); // it turns, but it never leaves its place
+      if (l.on !== first[k].on) side.add(l.name);
+    });
+    expect(now.filter((l) => l.on).map((l) => l.place).sort()).toEqual([0, 1, 2, 3, 4, 5, 6, 7]);
+    await page.waitForTimeout(100);
   }
-  expect(rounds.some(({ was, now }) => Object.keys(now).every((k) => k in was))).toBe(true); // and sometimes it is a full circle
+  expect(side.size).toBeGreaterThanOrEqual(6); expect(side.size % 2).toBe(0); // both sides of a coin change together
 });
 
 test('a cursor called Haikal selects a word, and the visitor selects one as "You"', async ({ page }) => {
@@ -71,10 +60,22 @@ test('a cursor called Haikal selects a word, and the visitor selects one as "You
   await expect(page.getByRole('heading', { name: 'I am looking for an internship.', exact: true })).toBeVisible();
 });
 
-test('the headline types one thing after the other, and is read out as a whole sentence', async ({ page }) => {
+test('the headline shows what he builds, one word at a time as wide as the page, and reads as a sentence', async ({ page }) => {
   await show(page, '#about-title');
-  await expect(page.locator('.typed > span')).toHaveText('gloves', { timeout: 9000 });
-  expect(await page.locator('#about-title .whole').textContent()).toBe('robots, gloves, apps and web pages.');
+  expect(await page.locator('#about-title').textContent()).toBe('I build hardware, software and prototypes.');
+  const wide = () => page.locator('.big [data-at=on] b').evaluateAll((l) => { const r = l.map((e) => e.getBoundingClientRect()); return Math.abs(r.at(-1)!.right - r[0].left - l[0].closest('.builds')!.clientWidth); });
+  for (const word of ['SOFTWARE', 'PROTOTYPES', 'HARDWARE']) { await expect(page.locator('.big [data-at=on]')).toHaveText(word, { timeout: 9000 }); await expect.poll(wide).toBeLessThan(2); }
+  await page.locator('.builds p span').nth(2).hover(); await expect(page.locator('.big [data-at=on]')).toHaveText('PROTOTYPES'); await page.waitForTimeout(3600); await expect(page.locator('.big [data-at=on]')).toHaveText('PROTOTYPES'); // it waits under the mouse
+});
+
+test('the about text lights up with scroll and stays one text', async ({ page }) => {
+  await page.goto('/'); await page.waitForTimeout(500);
+  const dim = () => page.evaluate(() => [...CSS.highlights.get('reveal-dim')!].map((r) => (r as Range).toString()).join(''));
+  const to = (part: number) => page.locator('.told p').evaluate((e, k) => scrollTo({ top: e.getBoundingClientRect().top + scrollY - innerHeight * k, behavior: 'instant' }), part);
+  await to(0.95); await expect.poll(dim).toMatch(/^I am a student at SMKIT As-Syifa Boarding School/);
+  await to(-0.5); await expect.poll(dim).toBe('');
+  await expect(page.locator('.told p')).toHaveText(/^I am a student.*a robot boat that looks for plastic, a glove that reads.*than me\.$/);
+  await expect(page.locator('.told').getByRole('link', { name: 'robot boat' })).toHaveAttribute('href', /\/work\/trashion$/);
 });
 
 test('a volunteering card opens under the mouse and with the keyboard', async ({ page }) => {
@@ -122,7 +123,7 @@ test.describe('less motion', () => {
     await show(page, '.tech');
     expect(await page.locator('.tech li').evaluateAll((l) => l.filter((e) => getComputedStyle(e).opacity === '1' && e.getBoundingClientRect().height > 40).length)).toBe(tech.length);
     expect(new Set(await page.locator('.tech li').evaluateAll((l) => l.map((e) => { const r = e.getBoundingClientRect(); return `${r.x} ${r.y}`; }))).size).toBe(tech.length);
-    await expect(page.locator('.whole')).toBeVisible(); await expect(page.locator('.typed')).toBeHidden();
+    await expect(page.locator('.whole')).toBeVisible(); await expect(page.locator('.builds')).toBeHidden();
     await expect(page.locator('.pick')).toHaveCount(0);
     const still = () => page.evaluate(() => ['.folder', '.give ul', '.say'].map((q) => [...document.querySelectorAll(`${q} [data-on], ${q} [data-out]`)].map((e) => (e as HTMLElement).dataset.on ?? (e as HTMLElement).dataset.out).join()).join('|'));
     const was = await still(); await show(page, '.folder'); await page.waitForTimeout(3400); expect(await still()).toBe(was);

@@ -13,7 +13,7 @@ for (const reducedMotion of ['no-preference', 'reduce'] as const) {
       await page.keyboard.press('Shift'); // any key skips it
       await expect(page.locator('.preloader')).toBeHidden();
     }
-    await expect.poll(far).toBeLessThan(300); // still at the linked part
+    await page.waitForTimeout(600); expect(await page.evaluate(() => scrollY)).toBe(0); // a refresh starts at the top, also when the greeting is skipped
   });
 }
 

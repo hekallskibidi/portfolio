@@ -240,7 +240,7 @@ html[data-load=out] .preloader ul { translate: 0 -.9em; transition: translate .6
   }
 }
 
-/* ---------- About, with the source lens ---------- */
+/* ---------- About ---------- */
 main > .about { position: relative; overflow: clip; background: var(--blue); }
 main > .about { display: grid; grid-template-columns: minmax(0, 46fr) minmax(0, 54fr); gap: 0 var(--pad); align-items: center; padding-bottom: 0; }
 .about > h2 { grid-column: 1 / -1; margin-bottom: clamp(24px, 4vh, 44px); }
@@ -251,23 +251,38 @@ main > .about { display: grid; grid-template-columns: minmax(0, 46fr) minmax(0, 
 html:not([data-js=on]) :is(.portrait canvas, .told .btn) { display: none; }
 @media (max-width: 809px) { main > .about { grid-template-columns: minmax(0, 1fr); } .portrait { order: 3; width: auto; margin: 32px calc(var(--pad) * -1) 0; } }
 .about .told p { margin: 0 0 32px; max-width: 27ch; font: 500 clamp(24px, 3vw, 44px)/1.28 var(--display); text-wrap: pretty; }
-.lens {
-  position: absolute; inset: 0; pointer-events: none; background: var(--visited); color: var(--mark);
-  clip-path: circle(0 at var(--x, 50%) var(--y, 50%)); transition: clip-path .4s var(--out);
-}
-.lens code { position: absolute; font-family: ui-monospace, Consolas, monospace; line-height: 1.35; overflow-wrap: anywhere; }
-.about:hover:not(:has(:is(.portrait, .told .btn):hover)) .lens { clip-path: circle(clamp(80px, 11vw, 170px) at var(--x, 50%) var(--y, 50%)); transition-duration: .08s; }
-@media (hover: none) { .about:not(:active) .lens { clip-path: circle(0 at var(--x, 50%) var(--y, 50%)); } }
+.about > * { z-index: 1; }
+.about > .spot { position: absolute; z-index: 0; left: 0; top: 0; width: clamp(160px, 22vw, 340px); aspect-ratio: 1; border-radius: 50%; background: var(--visited); pointer-events: none; translate: calc(var(--x, 0px) - 50%) calc(var(--y, 0px) - 50%); scale: 0; transition: scale .45s var(--out); }
+@media (hover: hover) { .about:hover:not(:has(.portrait:hover)) > .spot { scale: var(--near, 0); } }
 
-/* The things he builds are typed into the line. The longest one keeps the room, so nothing below moves (components/Typed.tsx). */
-.typed { display: none; white-space: nowrap; }
-@media (prefers-reduced-motion: no-preference) {
-  html[data-js=on] .typed { display: inline-grid; }
-  html[data-js=on] .whole { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-}
-.typed > * { grid-area: 1 / 1; font-style: normal; }
-.typed > i { visibility: hidden; padding-right: .12em; }
-.typed > span::after { content: ""; display: inline-block; width: .055em; height: .78em; margin-left: .07em; vertical-align: -.06em; background: #e2b254; }
+/* What he builds, as wide as the page (components/Builds.tsx). The longest word is 5.96em wide. */
+.builds { grid-column: 1 / -1; position: relative; margin-bottom: clamp(48px, 9vh, 104px); container-type: inline-size; }
+.builds p { position: absolute; right: 0; bottom: calc(100% + clamp(24px, 4vh, 44px)); display: grid; justify-items: end; gap: 4px; margin: 0; min-height: 3.75em; font: 700 clamp(17px, 1.6vw, 24px)/1.2 var(--display); }
+.builds p span { padding-left: 1.2em; color: #ece7dc80; cursor: default; transition: color .4s; }
+.builds p span::before { content: ""; display: inline-block; width: 1.6em; height: 2px; margin-right: .5em; vertical-align: .3em; background: #e2b254; scale: 0 1; transform-origin: 100% 50%; transition: scale .6s var(--out); }
+.builds p [data-on=true] { color: var(--mark); } .builds p [data-on=true]::before { scale: 1; }
+.big { position: relative; height: .76em; contain: strict; font: 800 min(calc(100cqw / 5.96), 46svh)/.76 var(--display); white-space: nowrap; color: var(--mark); }
+.big > span { position: absolute; left: 0; top: .03em; }
+.big b { position: absolute; left: 0; top: 0; font-weight: inherit; transform-origin: 0 0; translate: 0 112%; }
+.big [data-at] b { will-change: transform, translate; }
+.big [data-at] b { transition: translate .95s var(--out); transition-delay: calc(var(--i) * 34ms); }
+.big [data-at=on] b { translate: 0 0; } .big [data-at=gone] b { translate: 0 -112%; }
+html:not([data-js=on]) .builds { display: none; }
+@media (prefers-reduced-motion: reduce) { .builds { display: none; } }
+@media (prefers-reduced-motion: no-preference) { html[data-js=on] .whole { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; } }
+
+/* The text lights up with a golden edge (components/Reveal.tsx). */
+::highlight(reveal-dim) { color: #ece7dc3d; } ::highlight(reveal-1) { color: #e2b254; } ::highlight(reveal-2) { color: #e6c37c; } ::highlight(reveal-3) { color: #e9d5ac; }
+.told .one { white-space: nowrap; }
+.made { color: inherit; white-space: nowrap; text-decoration: underline 1.5px #e2b254; text-underline-offset: .18em; }
+.chip { position: relative; display: inline-block; width: 2.5em; height: 1.06em; margin-right: .22em; vertical-align: -.2em; overflow: clip; border-radius: .26em; background: var(--bg); box-shadow: 0 0 0 1px #ece7dc47; transition: box-shadow .3s; }
+.chip canvas { position: absolute; inset: 0; width: 100%; height: 100%; transition: scale .6s var(--out); }
+.chip i { position: absolute; top: 0; left: 5%; width: 28%; height: 300%; background: repeating-linear-gradient(#400016 0 .5em, #0000 0 .57em, #ece7dc .57em 1.07em, #0000 0 1.14em, #0d4a1a 1.14em 1.64em, #0000 0 1.71em); animation: shelf 7s linear infinite; }
+.chip i:nth-child(2) { left: 36%; animation-duration: 10s; animation-direction: reverse; } .chip i:nth-child(3) { left: 67%; animation-duration: 8.5s; }
+@keyframes shelf { to { translate: 0 -1.71em; } }
+@media (prefers-reduced-motion: reduce) { .chip i { animation: none; } }
+html:not([data-js=on]) .chip { display: none; }
+@media (hover: hover) { .made:hover .chip { box-shadow: 0 0 0 2px #e2b254; } .made:hover .chip canvas { scale: 1.5; } }
 
 /* A headline that is being edited (components/Cursors.tsx). */
 .part { position: relative; display: inline-block; }
@@ -320,7 +335,6 @@ main > .skills { background: #171717; }
 }
 
 /* Logos that change places under covers (components/Tech.tsx). */
-html:not([data-js=on]) .covers { display: none; }
 .tech { margin-top: clamp(64px, 12vh, 130px); }
 .tech h3 { margin: 0 0 clamp(20px, 4vh, 40px); font: 700 clamp(26px, 2.8vw, 42px)/1.05 var(--display); letter-spacing: -.02em; }
 .tech ul { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin: 0; padding: 0; list-style: none; }
@@ -329,20 +343,10 @@ html:not([data-js=on]) .covers { display: none; }
 .tech img[src*=github] { filter: invert(.92); } .tech img[src*=mysql] { filter: grayscale(1) brightness(3); }
 @media (hover: hover) { .tech li:hover img:not([src*=github]) { filter: none; } }
 @media (prefers-reduced-motion: no-preference) {
-  html[data-js=on] .board { --cols: 4; --h: clamp(130px, 22svh, 210px); position: relative; }
-  html[data-js=on] .tech ul { height: calc(var(--h) * 8 / var(--cols)); align-items: start; background: linear-gradient(#ece7dc26 0 0) 0 50% / 100% 1px no-repeat; }
-  /* All logos lie in the first cell and stand in their place, --c. They only change it under a cover. */
-  html[data-js=on] .tech li { grid-area: 1 / 1; height: var(--h); translate: calc(mod(var(--c), var(--cols)) * 100%) calc(round(down, var(--c) / var(--cols), 1) * 100%); }
-  html[data-js=on] .tech [data-on=false] { visibility: hidden; }
-  .covers { position: absolute; inset: 0; display: grid; grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); grid-auto-rows: var(--h); pointer-events: none; }
-  /* A cover rises from the floor of its place, waits, and leaves through the top. */
-  .covers i { margin: 10px clamp(4px, 1vw, 16px); border-radius: 10px; clip-path: inset(100% 0 0 0); background: linear-gradient(160deg, #6d0b2c, var(--visited) 60%); }
-  .covers i:nth-child(3n + 2) { background: linear-gradient(160deg, #0f5a20, #002b00 70%); } .covers i:nth-child(3n) { background: linear-gradient(160deg, #f6f2e8, #cfc7b4); }
-  .covers [data-do=shut] { animation: shut .5s calc(var(--i) * .13s) cubic-bezier(.65, 0, .35, 1) both; }
-  .covers [data-do=open] { animation: open .6s calc(var(--i) * .13s) var(--out) both; }
-  @keyframes shut { from { clip-path: inset(100% 0 0 0); } to { clip-path: inset(0 0 0 0); } }
-  @keyframes open { from { clip-path: inset(0 0 0 0); } to { clip-path: inset(0 0 100% 0); } }
-  @media (max-width: 809px) { html[data-js=on] .board { --cols: 2; --h: 136px; } html[data-js=on] .tech ul { background: none; } }
+  html[data-js=on] .tech ul { --cols: 4; --h: clamp(130px, 22svh, 210px); height: calc(var(--h) * 8 / var(--cols)); align-items: start; background: linear-gradient(#ece7dc26 0 0) 0 50% / 100% 1px no-repeat; }
+  /* All logos lie in the first cell and stand in their place, --c. Two share a place, back to back, and turn over there. */
+  html[data-js=on] .tech li { grid-area: 1 / 1; height: var(--h); translate: calc(mod(var(--c), var(--cols)) * 100%) calc(round(down, var(--c) / var(--cols), 1) * 100%); transform: perspective(900px) rotateY(calc(var(--flip) * 180deg)); backface-visibility: hidden; transition: transform 1s cubic-bezier(.45, 0, .15, 1); }
+  @media (max-width: 809px) { html[data-js=on] .tech ul { --cols: 2; --h: 136px; background: none; } }
 }
 
 /* ---------- Gold ---------- */

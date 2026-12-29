@@ -84,7 +84,7 @@ export function Stage() {
         {live && gl && <Silk eye={eye} zoom={zoom} onFail={noGl} />}
         {live && <Name box={box} zoom={zoom} onEye={onEye} />}
         {live && <div ref={cloth} className="cloth" aria-hidden="true">{!gl && <Drawing draw={(c, f) => silk(c, f, { from: eye.current.x, to: eye.current.x + eye.current.w })} />}</div>}
-        <p ref={line} className="film-line melt"><span><ScrollText text={filmLine} follow={false} /></span>{live && browser && <span className="melted" aria-hidden="true"><ScrollText text={filmLine} follow={false} /></span>}</p>
+        <p ref={line} className="film-line melt"><span><ScrollText text={filmLine} /></span>{live && browser && <span className="melted" aria-hidden="true"><ScrollText text={filmLine} /></span>}</p>
         {live && <pre className="editor" aria-hidden="true"><code ref={code} /></pre>}
       </div>
     </section>

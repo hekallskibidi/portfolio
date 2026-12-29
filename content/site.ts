@@ -19,12 +19,14 @@ export const nav = [
   { id: 'life', label: 'Life' },
 ];
 
-export const builds = ['robots', 'gloves', 'apps', 'web pages'];
+export const builds = ['hardware', 'software', 'prototypes'];
 
-export const about =
-  'I am a student at SMKIT As-Syifa Boarding School, and I lead robotics there. I come up with the idea, work out the concept and build the robot. ' +
-  'I have made a robot boat that looks for plastic, a glove that reads how far a finger bends, and apps that run on a phone. ' +
-  'I want an internship where my code gets reviewed by people who are better at it than me.';
+// Plain text, and the things he made with the project they belong to.
+export const about: (string | { text: string; slug: string })[] = [
+  'I am a student at SMKIT As-Syifa Boarding School, and I lead robotics there. I come up with the idea, work out the concept and build the robot. I have made a ',
+  { text: 'robot boat', slug: 'trashion' }, ' that looks for plastic, a ', { text: 'glove', slug: 'signify' }, ' that reads how far a finger bends, and ', { text: 'apps', slug: 'nonton-yuk' },
+  ' that run on a phone. I want an internship where my code gets reviewed by people who are better at it than me.',
+];
 
 // proof is the project page that shows the skill at work.
 export const skills = [

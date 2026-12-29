@@ -74,11 +74,13 @@ test('without JavaScript the photo itself is shown', async ({ browser }) => {
   await expect(page.locator('.told button')).toBeHidden();
 });
 
-test('the code lens stays off the button', async ({ page }) => {
+test('the red spot lies behind the text and gets smaller near a button', async ({ page }) => {
   await show(page);
-  const lens = () => page.locator('.lens').evaluate((e) => parseFloat(getComputedStyle(e).clipPath.slice(7)));
-  await page.locator('.told p').hover();
-  await expect.poll(lens).toBeGreaterThan(50);
-  await page.getByRole('button', { name: 'See my photo' }).hover();
-  await expect.poll(lens).toBe(0);
+  const size = () => page.locator('.spot').evaluate((e) => e.getBoundingClientRect().width), full = await page.locator('.spot').evaluate((e: HTMLElement) => e.offsetWidth);
+  const b = (await page.locator('.told .btn').boundingBox())!, [x, y] = [b.x + b.width / 2, b.y];
+  await page.mouse.move(x, y - 330, { steps: 3 }); await expect.poll(size).toBeGreaterThan(full * 0.8);
+  await page.mouse.move(x, y - 60, { steps: 3 }); await expect.poll(size).toBeLessThan(full * 0.45);
+  await page.mouse.move(x, y + 10, { steps: 3 }); await expect.poll(size).toBeLessThan(full * 0.15);
+  await page.mouse.move(x, y - 330, { steps: 3 }); await expect.poll(size).toBeGreaterThan(full * 0.8);
+  expect(await page.evaluate(([x, y]) => document.elementFromPoint(x, y)!.closest('.told') !== null, [x, y - 330])).toBe(true); // the text is on top
 });

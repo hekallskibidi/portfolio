@@ -56,3 +56,13 @@ test('the HTML that is sent says everything once and says whose page it is', asy
   expect([me['@type'], me.name]).toEqual(['Person', 'Haikal Peto Cendekia']);
   for (const [path, end] of [['/lab', '/lab'], ['/work/signify', '/work/signify']]) expect(await (await request.get(path)).text()).toContain(`rel="canonical" href="https://hekallskibidi.github.io/portfolio${end}"`);
 });
+
+test('a refresh starts at the top, also from a menu link, and going back still returns to the old place', async ({ page }) => {
+  const y = () => page.evaluate(() => scrollY), down = () => page.evaluate(() => scrollTo({ top: 6000, behavior: 'instant' }));
+  await page.goto('/'); await page.waitForTimeout(500); await down(); expect(await y()).toBe(6000);
+  await page.reload(); await page.waitForTimeout(1500); expect(await y()).toBe(0);
+  await page.goto('/#skills'); await expect.poll(y).toBeGreaterThan(3000);
+  await page.reload(); await page.waitForTimeout(1500); expect(await y()).toBe(0); expect(page.url()).not.toContain('#');
+  await down(); await page.waitForTimeout(300); await page.goto('/lab'); await page.goBack();
+  await page.waitForLoadState(); await expect.poll(async () => Math.abs((await y().catch(() => 0)) - 6000)).toBeLessThan(200); // the page may still be changing when it is asked
+});

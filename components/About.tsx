@@ -1,61 +1,50 @@
 'use client';
-import { useEffect, useRef, useState, type PointerEvent } from 'react';
-import { about, builds } from '@/content/site';
+import { useMemo, useState, type PointerEvent } from 'react';
+import { about, base, builds } from '@/content/site';
+import { Builds } from './Builds';
+import { Drawing } from './Drawing';
+import { glove } from './engrave';
 import { useLayers } from './Layers';
 import { Portrait } from './Portrait';
 import { Roll } from './Roll';
-import { ScrollText } from './ScrollText';
-import { Typed } from './Typed';
+import { Reveal } from './Reveal';
+import { voyage } from './sea';
 
-type Tag = { text: string; x: number; y: number; w: number; size: number };
+const list = `${builds.slice(0, -1).join(', ')} and ${builds.at(-1)}.`;
 
-/** About text that sharpens with scroll, plus a lens that shows the markup under the design. */
+/** The red spot follows the mouse behind everything, and gets smaller the closer it is to a button. */
+const spot = (e: PointerEvent<HTMLElement>) => {
+  const el = e.currentTarget, r = el.getBoundingClientRect(), far = Math.min(...[...document.querySelectorAll('button')].map((b) => {
+    const q = b.getBoundingClientRect();
+    return q.width ? Math.hypot(Math.max(q.left - e.clientX, 0, e.clientX - q.right), Math.max(q.top - e.clientY, 0, e.clientY - q.bottom)) : Infinity;
+  }));
+  el.style.setProperty('--x', `${e.clientX - r.x}px`); el.style.setProperty('--y', `${e.clientY - r.y}px`);
+  el.style.setProperty('--near', Math.min(1, 0.1 + far / 260).toFixed(3));
+};
+
+/** What he builds in letters as wide as the page and a text that lights up with scroll. */
 export function About() {
   const { css, js } = useLayers();
   const live = css && js;
-  const root = useRef<HTMLElement>(null);
-  const [tags, setTags] = useState<Tag[]>([]);
   const [photo, setPhoto] = useState(false);
-
-  useEffect(() => {
-    if (!live) return;
-    const el = root.current!;
-    const measure = () => {
-      const base = el.getBoundingClientRect();
-      setTags([...el.querySelectorAll<HTMLElement>('[data-tag]')].map((n) => {
-        const r = n.getBoundingClientRect();
-        const tag = n.tagName.toLowerCase();
-        return { text: `<${tag}>${n.dataset.tag}</${tag}>`, x: r.x - base.x, y: r.y - base.y, w: r.width, size: parseFloat(getComputedStyle(n).fontSize) };
-      }));
-    };
-    const ro = new ResizeObserver(measure);
-    ro.observe(el);
-    return () => ro.disconnect();
-  }, [live]);
-
-  const move = (e: PointerEvent<HTMLElement>) => {
-    const r = e.currentTarget.getBoundingClientRect();
-    e.currentTarget.style.setProperty('--x', `${e.clientX - r.x}px`);
-    e.currentTarget.style.setProperty('--y', `${e.clientY - r.y}px`);
-  };
+  const boat = useMemo(voyage, []);
+  const chips: Record<string, React.ReactNode> = { trashion: <Drawing draw={boat} />, signify: <Drawing draw={glove} />, 'nonton-yuk': <><i /><i /><i /></> }; // posters on three shelves
+  const school = (s: string) => s.split(/(As-Syifa)/).map((w) => (w === 'As-Syifa' ? <span key={w} className="one">{w}</span> : w));
 
   return (
-    <section id="about" className="about" ref={root} aria-labelledby="about-title" onPointerMove={live ? move : undefined}>
-      <h2 id="about-title" data-tag="I build robots, gloves, apps and web pages.">
-        I build <Typed words={builds} />
-      </h2>
+    <section id="about" className="about" aria-labelledby="about-title" onPointerMove={live ? spot : undefined}>
+      {live && <i className="spot" aria-hidden="true" />}
+      <h2 id="about-title">I build <span className="whole">{list}</span></h2>
+      <Builds words={builds} />
       <Portrait photo={photo} />
       <div className="told">
-        <p data-tag={about}><ScrollText text={about} /></p>
+        <Reveal>
+          {about.map((a) => (typeof a === 'string' ? school(a) : (
+            <a key={a.slug} className={`made ${a.slug}`} href={`${base}/work/${a.slug}`}>{live && <span className="chip" aria-hidden="true">{chips[a.slug]}</span>}{a.text}</a>
+          )))}
+        </Reveal>
         {live && <button type="button" className="btn" onClick={() => setPhoto(!photo)}><Roll>{photo ? 'Back to dots' : 'See my photo'}</Roll></button>}
       </div>
-      {live && (
-        <div className="lens" aria-hidden="true">
-          {tags.map((t) => (
-            <code key={t.text} style={{ left: t.x, top: t.y, width: t.w, fontSize: t.size * 0.82 }}>{t.text}</code>
-          ))}
-        </div>
-      )}
     </section>
   );
 }

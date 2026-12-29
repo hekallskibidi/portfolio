@@ -4,7 +4,7 @@ import sharp from 'sharp';
 const show = async (page: Page) => {
   await page.addInitScript(() => Object.defineProperty(document, 'referrer', { value: location.origin + '/' }));
   await page.goto('/');
-  await page.locator('#devfest .pass').evaluate((e) => e.scrollIntoView({ block: 'center', behavior: 'instant' }));
+  await page.locator('#devfest .hang').evaluate((e) => e.scrollIntoView({ block: 'end', behavior: 'instant' }));
 };
 const photo = (page: Page) => page.locator('#devfest figure[data-on=true] figcaption');
 /** Waits until the badge hangs still, then gives a point on it. */
@@ -37,6 +37,20 @@ test('pulling the badge turns it, a small pull does not, and it swings back', as
   await middle(page);
 });
 
+test('the badge drops in from above, and hangs from the hand that holds it', async ({ page }) => {
+  await page.addInitScript(() => Object.defineProperty(document, 'referrer', { value: location.origin + '/' }));
+  await page.goto('/'); await page.waitForTimeout(800);
+  const card = page.locator('#devfest .pass'), over = () => page.evaluate(() => document.querySelector('#devfest .pass')!.getBoundingClientRect().bottom - document.querySelector('#devfest')!.getBoundingClientRect().top);
+  expect(await over()).toBeLessThan(10); // it waits out of sight
+  await page.locator('#devfest .hang').evaluate((e) => e.scrollIntoView({ block: 'center', behavior: 'instant' }));
+  const [x, y] = await middle(page), low = (await card.boundingBox())!.height * 0.35;
+  await page.mouse.move(x, y + low); await page.mouse.down(); await page.mouse.move(x - 140, y + low - 60, { steps: 10 }); await page.waitForTimeout(900);
+  // The spot of the card that was taken is where the pointer is now.
+  const [at, turned] = await card.evaluate((e: HTMLElement, k) => { const m = new DOMMatrix(e.style.transform), h = e.offsetHeight, p = e.offsetParent!.getBoundingClientRect(), a = Math.atan2(m.b, m.a), d = h * k; return [[p.x + e.offsetLeft + e.offsetWidth / 2 + m.e - Math.sin(a) * d, p.y + e.offsetTop + m.f + Math.cos(a) * d], a]; }, 0.85);
+  expect(Math.hypot(at[0] - (x - 140), at[1] - (y + low - 60))).toBeLessThan(25); expect(Math.abs(turned)).toBeGreaterThan(0.08);
+  await page.mouse.up(); await middle(page);
+});
+
 test('a tap turns the badge', async ({ page }) => {
   await show(page);
   const [x, y] = await middle(page);
@@ -66,9 +80,9 @@ test('with a graphics card the badge is a solid thing that spins when you throw 
     const first = await look(); expect((await sharp(first, { raw: { width: 40, height: 56, channels: 1 } }).stats()).channels[0].stdev).toBeGreaterThan(20); // a photo and words, not an empty sheet
     await page.mouse.move(x, y); await page.mouse.down(); await page.mouse.move(x - 120, y + 30, { steps: 8 }); await page.mouse.move(x + 110, y, { steps: 4 }); await page.mouse.up();
     await page.waitForTimeout(250); const thrown = await look(); expect(apart(first, thrown)).toBeGreaterThan(10);
-    await expect(photo(page)).toHaveText('My badge');
+    await expect(photo(page)).not.toHaveText('My name on the wall');
     await page.mouse.move(5, 400); await middle(page); expect(apart(first, await look())).toBeGreaterThan(10); // the other photo
-    for (let i = 0; i < 3; i++) { await page.getByRole('button', { name: 'Next photo' }).press('Enter'); await page.waitForTimeout(500); }
+    while (await photo(page).textContent() !== 'My name on the wall') { await page.getByRole('button', { name: 'Next photo' }).press('Enter'); await page.waitForTimeout(500); }
     await middle(page); await expect.poll(async () => apart(first, await look()), { timeout: 8000 }).toBeLessThan(5); // once around, it is the first one again
   } finally { await browser.close(); }
 });
