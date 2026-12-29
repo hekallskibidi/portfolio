@@ -1,0 +1,21 @@
+/* ---------- Lab ---------- */
+main > .lab-top { margin-top: -8px; padding: 150px var(--pad) 72px; background: var(--blue); display: grid; grid-template-columns: auto 1fr; gap: 24px 64px; align-items: end; }
+.lab-top h1 { margin: 0; font: 800 clamp(110px, 24vw, 360px)/.76 var(--display); letter-spacing: -.05em; }
+.lab-top p { margin: 0; max-width: 32ch; font: 500 clamp(20px, 2vw, 28px)/1.35 var(--display); }
+main > section.test { display: grid; grid-template-columns: minmax(300px, 1fr) 2fr; padding: 0; border-top: 1px solid #ece7dc33; }
+.test-text { padding: 48px var(--pad); align-self: center; }
+.test h2 { margin: 0 0 14px; font: 800 clamp(28px, 3vw, 46px)/1.02 var(--display); letter-spacing: -.03em; }
+.test-text p { margin: 0; max-width: 42ch; font: 500 18px/1.45 var(--display); }
+.bench { position: relative; min-height: 560px; min-width: 0; overflow: clip; display: grid; place-items: center; background: #171717; }
+.bench > canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.fill { position: absolute; inset: 14% 6%; } .fill .name { width: 100%; height: 100%; } .fill .eye { color: #8a1238; }
+.t-silk .bench { background: var(--visited); } .t-medal .bench > canvas { inset: 6%; width: 88%; height: 88%; } .t-hand .bench { background: var(--blue); }
+.bench .big { margin: 0; padding: 24px; font: 800 clamp(38px, 6vw, 96px)/1 var(--display); letter-spacing: -.03em; max-width: 9ch; }
+.knobs { display: grid; gap: 10px; margin-top: 28px; font: 600 17px/1.2 var(--display); }
+.knobs label { display: grid; grid-template-columns: 5em 1fr 4em; gap: 12px; align-items: center; }
+.knobs input { width: 100%; height: 28px; margin: 0; accent-color: var(--mark); cursor: pointer; }
+.knobs output { text-align: right; font-variant-numeric: tabular-nums; }
+@media (max-width: 809px) {
+  main > .lab-top, main > section.test { grid-template-columns: minmax(0, 1fr); }
+  .test .bench { order: -1; min-height: 380px; }
+}

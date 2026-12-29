@@ -1,0 +1,49 @@
+import { test, expect, type Page } from '@playwright/test';
+
+const word = (page: Page) => page.evaluate(() => Math.max(0, ...[...document.querySelectorAll('.preloader li')].map((l) => l.checkVisibility() ? +getComputedStyle(l).opacity : 0)));
+
+for (const reducedMotion of ['no-preference', 'reduce'] as const) {
+  test(`the greeting plays on every refresh (motion: ${reducedMotion})`, async ({ page }) => {
+    await page.emulateMedia({ reducedMotion });
+    const far = () => page.evaluate(() => Math.abs(document.querySelector('#work')!.getBoundingClientRect().top));
+    const linked = async () => { await page.goto('/#work'); await expect.poll(far).toBeLessThan(5); await page.reload(); };
+    for (const go of [() => page.goto('/'), () => page.reload(), linked]) {
+      await go();
+      await expect(page.locator('.preloader')).toBeVisible();
+      await page.keyboard.press('Shift'); // any key skips it
+      await expect(page.locator('.preloader')).toBeHidden();
+    }
+    await expect.poll(far).toBeLessThan(300); // still at the linked part
+  });
+}
+
+test('the greeting does not wait for the scripts', async ({ page }) => {
+  await page.route('**/*.js', (r) => r.abort());
+  await page.goto('/', { waitUntil: 'commit' });
+  await expect.poll(() => word(page), { timeout: 1500 }).toBeGreaterThan(0.6);
+  await expect(page.locator('.preloader')).toBeHidden({ timeout: 12_000 }); // and it never locks anyone out
+});
+
+test('the hero is complete from the first frame, and drawn before the greeting lifts', async ({ page }) => {
+  await page.addInitScript(() => {
+    const seen: Record<string, unknown> = (window as never as { seen: Record<string, unknown> }).seen = {};
+    const look = () => {
+      const h = document.documentElement, stage = document.querySelector('.stage');
+      if (!h) return void requestAnimationFrame(look);
+      if (stage) seen.first ??= h.className.match(/\br\d\b/g)?.length ?? 0;
+      if (h.dataset.load === 'out') seen.letters ??= [...document.querySelectorAll('.name path')].filter((p) => p.getAttribute('d')).length;
+      if (h.dataset.load === 'out') seen.pictures ??= [...document.images].filter((i) => !i.complete).length;
+      requestAnimationFrame(look);
+    };
+    look();
+  });
+  await page.goto('/');
+  await expect.poll(() => page.evaluate(() => (window as never as { seen: unknown }).seen), { timeout: 12_000 }).toEqual({ first: 5, letters: 6, pictures: 0 });
+});
+
+test('coming back from a project page skips the greeting', async ({ page }) => {
+  await page.goto('/work/signify');
+  await page.locator('header .logo').click();
+  await expect(page.locator('.stage')).toBeVisible();
+  await expect(page.locator('.preloader')).toBeHidden({ timeout: 300 });
+});

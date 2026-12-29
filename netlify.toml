@@ -1,0 +1,7 @@
+[build]
+  command = "npm run build"
+  publish = ".next"
+
+# Uploads without git do not get this on their own, and then every address is a 404.
+[[plugins]]
+  package = "@netlify/plugin-nextjs"

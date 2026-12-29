@@ -1,0 +1,48 @@
+// Every fact on the page lives here. Never add a phone number, birth year or address.
+export const site = {
+  name: 'Haikal Peto Cendekia',
+  email: 'pchaikal54@gmail.com',
+  github: 'https://github.com/hekallskibidi',
+  linkedin: '', // TODO Haikal: add the URL. Hidden while empty.
+  cv: '/haikal-peto-cendekia-cv.pdf', // made by tools/cv.mjs from these files
+};
+
+export const nav = [
+  { id: 'about', label: 'About' },
+  { id: 'work', label: 'Work' },
+  { id: 'skills', label: 'Skills' },
+  { id: 'awards', label: 'Awards' },
+  { id: 'life', label: 'Life' },
+];
+
+export const builds = ['robots', 'gloves', 'apps', 'web pages'];
+
+export const about =
+  'I am a student at SMKIT As-Syifa Boarding School, and I lead robotics there. I come up with the idea, work out the concept and build the robot. ' +
+  'A robot boat that looks for plastic. A glove that reads how far a finger bends. Apps that run on a phone. ' +
+  'I want an internship where my code gets reviewed by people who are better at it than me.';
+
+// proof is the project page that shows the skill at work.
+export const skills = [
+  { name: 'Web', tools: 'Next.js, React, TypeScript, CSS', proof: 'this-website', text: 'Next.js, React, TypeScript and plain CSS, which is what this page runs on. A Laravel course project is on my GitHub.' },
+  { name: 'Mobile', tools: 'Flutter, Dart, Firebase', proof: 'nonton-yuk', text: 'Flutter and Dart, with Firebase behind them. Nonton Yuk was my bootcamp final project. StrideStore is a sneaker shop with sign-in, a cart and live order history.' },
+  { name: 'Robotics', tools: 'Raspberry Pi, Arduino', proof: 'trashion', text: 'Raspberry Pi and Arduino, wired to a camera, servos and motor drivers. Those parts became TRASHION.' },
+  { name: 'Wearables', tools: 'Flex sensors, MPU6050', proof: 'signify', text: 'Flex sensors and an MPU6050 motion sensor on a glove, with sound and vibration as output. That one is SIGNIFY.' },
+];
+
+export const notYet = [
+  { name: 'ATTENDIA', text: 'school attendance by face recognition, still a concept' },
+];
+
+// The hero applies these one by one. globals.css has the matching html.r1 to html.r6 rules.
+export const rules = [
+  'body { background: #001D00 }',
+  'h1 { height: 100svh }',
+  '.i { background: #400016 }',
+  'nav { position: fixed; border-radius: 16px }',
+  'a { background: #ECE7DC; color: #101010 }',
+  '.i { width: 100vw; animation-timeline: scroll() }',
+];
+
+// It starts with the letter I, because the I of the name opens and becomes this screen.
+export const filmLine = 'I learn by making things that do something.';

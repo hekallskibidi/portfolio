@@ -1,25 +1,53 @@
-# HAIKAL — Engineer in Motion
+# Portfolio of Haikal Peto Cendekia
 
-Personal portfolio built with Next.js 16, TypeScript and Tailwind CSS 4.
+<a href="https://haikalpetocendekia.netlify.app"><img src="docs/hero.webp" width="100%" alt="The first screen: the name HAIKAL in front of green satin that starts as characters of code"></a>
 
-## Import the starter source
+**[Open the website](https://haikalpetocendekia.netlify.app)**
 
-The starter package is currently distributed separately as `HAIKAL-PORTFOLIO-NEXT16-v1.2.1-FULL-CV.zip`. Download it from the ChatGPT conversation, then upload the ZIP to this repository using **Add file → Upload files → Commit changes**. After the ZIP appears in the repository, download it and extract the inner `haikal-portfolio` folder to work on the app.
+A web page is plain text with rules on top. So this one arrives as plain text and writes its own rules in front of you. The last rule waits for your scroll.
 
-## Run locally
+## Worth a look
 
-Requirements: Node.js 20.9 or newer.
+- **The satin is a shader.** A small program draws it on the graphics card, first as characters of code, then as cloth. See [`components/Silk.tsx`](components/Silk.tsx).
+- **My portrait is typed.** The code reads the brightness of the photo and picks a character for each spot. Move over it, or press the button, to see the real photo. See [`components/Portrait.tsx`](components/Portrait.tsx) and [`components/ascii.ts`](components/ascii.ts).
+- **The chain and its four charms are solid shapes worked out from numbers.** There are no 3D models or picture files. See [`components/Charms.tsx`](components/Charms.tsx) and [`components/shapes.ts`](components/shapes.ts).
+- **The letters of my name are calculated,** so they can take any width without their strokes changing. See [`components/letters.ts`](components/letters.ts).
+- **You can switch off the CSS and the JavaScript.** What stays is the same page, still readable. See [`components/Layers.tsx`](components/Layers.tsx).
+- **It respects the visitor.** Motion stays off when the device asks for that. A computer without a graphics card gets a drawn version instead of a frozen one.
+
+![The projects hang on a silver chain](docs/work.png)
+
+## Built with
+
+Next.js 16, React 19, TypeScript, WebGL 2 and plain CSS. No animation or 3D libraries. Playwright for the tests.
+
+## Run it
+
+You need Node.js 20.9 or newer.
 
 ```bash
 npm install
 npm run dev
 ```
 
-Open http://localhost:3000.
+Then open http://localhost:3000.
 
-## Current implementation status
+```bash
+npm run typecheck
+npx playwright install chromium
+npm test
+```
 
-- Starter source package: v1.2.1, with the full CV archive, homepage, project case-study routes, responsive navigation and cinematic-scroll foundation.
-- Real portrait, project screenshots/video, and final profile/contact asset confirmation are still pending.
-- WebGL Liquid Identity Reveal is not implemented yet; the accessible static portrait fallback is present.
-- Production build has not yet been verified in the preparation environment.
+## Where things are
+
+| Folder | What is in it |
+| --- | --- |
+| `content/` | Every fact and text on the site |
+| `components/` | The page sections, the shaders and the drawings |
+| `components/toys/` | The boat, the glove and the app you can play with |
+| `app/` | The pages and the style sheets |
+| `tests/` | 64 tests: 60 in a browser, 3 on the boat's logic, 1 on the portrait's tones |
+
+## Who did what
+
+Claude Code, an AI coding tool, wrote most of the code. I chose the concept, turned down the first design, decided what each project may claim, and sent back what I did not like.
