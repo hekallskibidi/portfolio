@@ -16,7 +16,7 @@ import { Tech } from '@/components/Tech';
 import { Words } from '@/components/Words';
 import { Contact } from '@/components/Contact';
 import { projects } from '@/content/projects';
-import { marquee, rules, skills } from '@/content/site';
+import { base, marquee, rules, skills } from '@/content/site';
 
 export default function Page() {
   return (
@@ -37,7 +37,7 @@ export default function Page() {
             {skills.map((s, i) => (
               <details key={s.name} name="skills" open={i === 0}>
                 <summary><b>{s.name}</b> <span>{s.tools}</span></summary>
-                <p>{s.text} <a href={`/work/${s.proof}`}>See {projects.find((p) => p.slug === s.proof)!.name.replace('This', 'this')}</a></p>
+                <p>{s.text} <a href={`${base}/work/${s.proof}`}>See {projects.find((p) => p.slug === s.proof)!.name.replace('This', 'this')}</a></p>
               </details>
             ))}
           </div>

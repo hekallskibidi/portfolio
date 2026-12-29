@@ -4,6 +4,7 @@ import { EYE, letters, path, wide } from '@/components/letters';
 export const alt = 'HAIKAL in tall letters, with a burgundy letter I. Student developer, open to internships.';
 export const size = { width: 1200, height: 630 };
 export const contentType = 'image/png';
+export const dynamic = 'force-static'; // drawn once during the build, which plain files on GitHub Pages need
 
 export default function Image() {
   const gap = 16, room = 1104 - gap * 5, all = wide.reduce((a, b) => a + b, 0);

@@ -1,4 +1,5 @@
 import { education, languages, roles, training } from '@/content/life';
+import { base } from '@/content/site';
 import { Give } from './Give';
 import { Globe } from './Globe';
 import { Haze } from './Haze';
@@ -21,10 +22,10 @@ export function Life() {
             <li key={t.title} className="rise">
               <div><h3>{t.title}</h3><p className="where">{t.place}</p>{t.text && <p>{t.text}</p>}</div>
               {t.paper && (
-                <a href={t.paper.href} target="_blank" rel="noreferrer">
+                <a href={t.paper.href.startsWith('/') ? base + t.paper.href : t.paper.href} target="_blank" rel="noreferrer">
                   <span>See the {t.paper.name} certificate</span>
                   <span className="peel">
-                    <img src={`/certificates/${t.paper.src}.webp`} width={1600} height={1132} fetchPriority="low" alt="" style={{ width: 280, height: 'auto' }} />
+                    <img src={`${base}/certificates/${t.paper.src}.webp`} width={1600} height={1132} fetchPriority="low" alt="" style={{ width: 280, height: 'auto' }} />
                     <span className="sheet" aria-hidden="true"><i data-name={t.paper.name} /><b /></span>
                   </span>
                 </a>

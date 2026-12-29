@@ -1,6 +1,6 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
-import { nav } from '@/content/site';
+import { base, nav } from '@/content/site';
 import { calm } from './calm';
 import { useLayers } from './Layers';
 
@@ -94,7 +94,7 @@ export function Header({ home = true, current = 'work' }: { home?: boolean; curr
     <header ref={root} data-open={open} onPointerMove={nearest} onPointerLeave={() => setHot('')}
       onFocus={(e) => { const id = (e.target as HTMLElement).dataset.id; if (id && live && !mobile && e.target.matches(':focus-visible')) setHot(id); }}
       onBlur={() => setHot('')}>
-      <a className="logo" href={home ? '#top' : '/'} data-id="home" data-focus={state('home')}><span>Haikal</span></a>
+      <a className="logo" href={home ? '#top' : `${base}/`} data-id="home" data-focus={state('home')}><span>Haikal</span></a>
       {live && (
         <button ref={button} type="button" className="menu" aria-expanded={open} aria-controls="nav" aria-label={open ? 'Close menu' : 'Open menu'} onClick={() => setOpen(!open)}>
           <i /><i /><b>Menu</b>
@@ -104,7 +104,7 @@ export function Header({ home = true, current = 'work' }: { home?: boolean; curr
         <ul onClick={() => setOpen(false)}>
           {items.map((n, i) => (
             <li key={n.id} style={{ '--i': i } as React.CSSProperties}>
-              <a href={`${home || n.id === 'contact' ? '' : '/'}#${n.id}`} data-id={n.id} data-focus={state(n.id)} aria-current={active === n.id ? 'true' : undefined}>
+              <a href={`${home || n.id === 'contact' ? '' : `${base}/`}#${n.id}`} data-id={n.id} data-focus={state(n.id)} aria-current={active === n.id ? 'true' : undefined}>
                 <span>{n.label}</span>
                 {css && <svg viewBox="0 0 32 32" width="32" height="32" aria-hidden="true"><circle cx="16" cy="16" r="15.5" fill="none" stroke="currentColor" strokeOpacity=".25" /><path d="m12 20 8-8M13.5 12H20v6.5" fill="none" stroke="currentColor" strokeWidth="1.5" /></svg>}
               </a>

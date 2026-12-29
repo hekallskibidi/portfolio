@@ -1,7 +1,7 @@
 'use client';
 import { useRef, type CSSProperties, type FocusEvent } from 'react';
 import { projects } from '@/content/projects';
-import { notYet } from '@/content/site';
+import { base, notYet } from '@/content/site';
 import { Art } from './Art';
 import { calm } from './calm';
 import { Charms } from './Charms';
@@ -51,7 +51,7 @@ export function Work() {
                 <p className="with">{p.facts[1][1]}</p>
                 <p className="open" aria-hidden="true">Open the project</p>
               </div>
-              <h3><a href={`/work/${p.slug}`}>{p.name}</a></h3>
+              <h3><a href={`${base}/work/${p.slug}`}>{p.name}</a></h3>
             </div>
           </li>
         ))}

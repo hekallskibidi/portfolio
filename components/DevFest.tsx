@@ -1,6 +1,7 @@
 'use client';
 import { useEffect, useRef, useState, type PointerEvent } from 'react';
 import { devfest } from '@/content/life';
+import { base } from '@/content/site';
 import { calm } from './calm';
 import { useLayers } from './Layers';
 import { Roll } from './Roll';
@@ -91,7 +92,7 @@ export function DevFest() {
         <h2 id="devfest-title">{devfest.title}</h2>
         <p>{devfest.text}</p>
         <a className="proof" href={devfest.verify} target="_blank" rel="noreferrer">
-          <img src="/devfest/certificate.webp" width={1200} height={848} fetchPriority="low" alt="Certificate of Attendance for Haikal Peto Cendekia, DevFest Bandung 2026" style={css ? undefined : { width: 320, height: 'auto' }} />
+          <img src={`${base}/devfest/certificate.webp`} width={1200} height={848} fetchPriority="low" alt="Certificate of Attendance for Haikal Peto Cendekia, DevFest Bandung 2026" style={css ? undefined : { width: 320, height: 'auto' }} />
           <span>Check my certificate</span>
         </a>
       </div>
@@ -101,7 +102,7 @@ export function DevFest() {
           <div className="turn" style={live ? { transform: `rotateY(${turn * 180}deg)` } : undefined}>
             {photos.map((p, i) => (
               <figure key={p.src} aria-hidden={live ? i !== now : undefined} data-on={live && i === now} data-was={live && i === before}>
-                <img src={`/devfest/${p.src}.webp`} width={960} height={1200} fetchPriority="low" draggable={false} alt={p.alt} style={css ? undefined : { width: 240, height: 'auto' }} />
+                <img src={`${base}/devfest/${p.src}.webp`} width={960} height={1200} fetchPriority="low" draggable={false} alt={p.alt} style={css ? undefined : { width: 240, height: 'auto' }} />
                 <figcaption>{p.text}</figcaption>
               </figure>
             ))}

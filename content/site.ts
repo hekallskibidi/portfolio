@@ -1,10 +1,13 @@
 // Every fact on the page lives here. Never add a phone number, birth year or address.
+// The folder the site lives in: empty on its own address, /portfolio on GitHub Pages (.github/workflows/pages.yml).
+export const base = process.env.NEXT_PUBLIC_BASE ?? '';
+
 export const site = {
   name: 'Haikal Peto Cendekia',
   email: 'pchaikal54@gmail.com',
   github: 'https://github.com/hekallskibidi',
   linkedin: '', // TODO Haikal: add the URL. Hidden while empty.
-  cv: '/haikal-peto-cendekia-cv.pdf', // made by tools/cv.mjs from these files
+  cv: `${base}/haikal-peto-cendekia-cv.pdf`, // made by tools/cv.mjs from these files
 };
 
 export const nav = [

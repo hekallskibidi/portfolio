@@ -1,7 +1,7 @@
 'use client';
 import { useRef } from 'react';
 import { projects, summary } from '@/content/projects';
-import { site } from '@/content/site';
+import { base, site } from '@/content/site';
 import { Roll } from './Roll';
 
 /** Everything a recruiter needs, on one screen. The button has inline styles so it survives without CSS. */
@@ -31,7 +31,7 @@ export function Recruiter() {
           </dl>
           <ul>
             {projects.slice(0, 3).map((p) => (
-              <li key={p.slug}><a href={`/work/${p.slug}`}>{p.name}</a> <span>{p.line}</span></li>
+              <li key={p.slug}><a href={`${base}/work/${p.slug}`}>{p.name}</a> <span>{p.line}</span></li>
             ))}
           </ul>
         </div>

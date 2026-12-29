@@ -1,6 +1,7 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
 import { projects } from '@/content/projects';
+import { base } from '@/content/site';
 import { calm } from './calm';
 import { build, card } from './gl';
 import { useLayers } from './Layers';
@@ -174,7 +175,7 @@ export function Charms() {
   return (
     <div ref={host} className="charms" aria-hidden="true">
       <canvas />
-      {projects.map((p) => <a key={p.slug} href={`/work/${p.slug}`} tabIndex={-1} draggable={false}><b>{p.name}</b><i>Open the project</i></a>)}
+      {projects.map((p) => <a key={p.slug} href={`${base}/work/${p.slug}`} tabIndex={-1} draggable={false}><b>{p.name}</b><i>Open the project</i></a>)}
     </div>
   );
 }

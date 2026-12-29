@@ -1,5 +1,6 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
+import { base } from '@/content/site';
 import { tones } from './ascii';
 import { calm } from './calm';
 import { build, card } from './gl';
@@ -141,7 +142,7 @@ export function Portrait({ photo }: { photo: boolean }) {
 
   return (
     <div className="portrait">
-      <img ref={img} src="/haikal-cut.webp" width={870} height={1050} alt="Haikal in a black suit and tie" style={css ? undefined : { width: 240, height: 'auto' }} />
+      <img ref={img} src={`${base}/haikal-cut.webp`} width={870} height={1050} alt="Haikal in a black suit and tie" style={css ? undefined : { width: 240, height: 'auto' }} />
       {live && <canvas key={String(gl)} ref={canvas} aria-hidden="true" />}
     </div>
   );

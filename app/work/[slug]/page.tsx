@@ -9,6 +9,7 @@ import { Art } from '@/components/Art';
 import { Clip } from '@/components/Clip';
 import { Toy } from '@/components/toys/Toy';
 import { projects } from '@/content/projects';
+import { base } from '@/content/site';
 
 type Props = { params: Promise<{ slug: string }> };
 export const dynamicParams = false;
@@ -45,7 +46,7 @@ export default async function Case({ params }: Props) {
           <section className="clip-section" aria-labelledby="clip-title">
             <h2 id="clip-title">{p.clip.title}</h2>
             <p className="toy-note">{p.clip.note}</p>
-            <Clip src={p.clip.src} poster={p.clip.poster} width={p.clip.width} height={p.clip.height} label="The TRASHION robot on a pond, driving to a plastic cup" />
+            <Clip src={base + p.clip.src} poster={base + p.clip.poster} width={p.clip.width} height={p.clip.height} label="The TRASHION robot on a pond, driving to a plastic cup" />
           </section>
         )}
 
@@ -68,7 +69,7 @@ export default async function Case({ params }: Props) {
 
         <section className={`next ${next.slug}`}>
           <p>Next project</p>
-          <h2><a href={`/work/${next.slug}`}>{next.name}</a></h2>
+          <h2><a href={`${base}/work/${next.slug}`}>{next.name}</a></h2>
         </section>
       </main>
       <Contact />

@@ -1,6 +1,6 @@
 'use client';
 import { useState } from 'react';
-import { site } from '@/content/site';
+import { base, site } from '@/content/site';
 import { Cursors } from './Cursors';
 import { Drawing } from './Drawing';
 import { silk } from './engrave';
@@ -25,7 +25,7 @@ export function Contact() {
         <a href={site.github}>GitHub</a>{' '}
         {site.linkedin && <a href={site.linkedin}>LinkedIn</a>}{' '}
         {site.cv && <a href={site.cv}>Download CV</a>}{' '}
-        <a href="/lab">Take the effects apart</a>
+        <a href={`${base}/lab`}>Take the effects apart</a>
       </p>
       {live && <div className="sign"><Name /></div>}
     </footer>

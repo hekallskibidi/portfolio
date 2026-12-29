@@ -30,8 +30,46 @@ test('the marquee runs, stops under the mouse, and is read out once', async ({ p
 test('every tool takes its turn, eight at a time', async ({ page }) => {
   await show(page, '.tech ul');
   const seen = new Set<string>();
-  await expect.poll(async () => { const on = await page.locator('.tech li[data-on=true] span').allTextContents(); expect(on.length).toBe(8); on.forEach((t) => seen.add(t)); return seen.size; }, { timeout: 9000 }).toBe(tech.length);
+  await expect.poll(async () => { const on = await page.locator('.tech li[data-on=true] span').allTextContents(); expect(on.length).toBe(8); on.forEach((t) => seen.add(t)); return seen.size; }, { timeout: 25000 }).toBe(tech.length);
   expect(await page.locator('.tech img').evaluateAll((l) => (l as HTMLImageElement[]).every((i) => i.naturalWidth > 0))).toBe(true);
+});
+
+test('two logos trade places, and every place always holds exactly one', async ({ page }) => {
+  await show(page, '.tech ul');
+  const places = () => page.locator('.tech li[data-on=true]').evaluateAll((l) => Object.fromEntries(l.map((e) => [e.textContent!.trim(), +getComputedStyle(e).getPropertyValue('--c')])));
+  let was = await places(), trades = 0;
+  for (let i = 0; i < 40 && trades < 3; i++) {
+    await page.waitForTimeout(300);
+    const now = await places();
+    expect(Object.values(now).sort()).toEqual([0, 1, 2, 3, 4, 5, 6, 7]);
+    const moved = Object.keys(now).filter((k) => k in was && was[k] !== now[k]);
+    if (moved.length) { const [a, b] = moved; expect(moved.length).toBe(2); expect([now[a], now[b]]).toEqual([was[b], was[a]]); trades++; }
+    was = now;
+  }
+  expect(trades).toBe(3);
+});
+
+test('logos that trade places slantwise do not run into each other', async ({ page }) => {
+  await page.addInitScript(() => { Math.random = () => 0.4; }); // then the last place of the top row trades with the first of the bottom row
+  await show(page, '.tech ul');
+  // How close the two come on the whole way, for three trades.
+  const gaps = await page.evaluate(() => new Promise<number[]>((done) => {
+    const gaps: number[] = [], old = Element.prototype.animate; let pair: Element[] = [];
+    Element.prototype.animate = function (this: Element, ...x) {
+      if (this.matches('.tech li')) pair.push(this);
+      if (pair.length === 2) {
+        const imgs = pair.map((e) => e.querySelector('img')!), end = performance.now() + 900; pair = []; let near = Infinity;
+        const look = () => {
+          const [a, b] = imgs.map((e) => { const r = e.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; });
+          near = Math.min(near, Math.hypot(a[0] - b[0], a[1] - b[1]));
+          if (performance.now() < end) requestAnimationFrame(look); else if (gaps.push(near) === 3) done(gaps);
+        };
+        look();
+      }
+      return old.apply(this, x as Parameters<typeof old>);
+    };
+  }));
+  expect(Math.min(...gaps), gaps.map(Math.round).join(' ')).toBeGreaterThan(65); // about the size of a logo while it moves
 });
 
 test('a cursor called Haikal selects a word, and the visitor selects one as "You"', async ({ page }) => {

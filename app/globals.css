@@ -329,12 +329,13 @@ main > .skills { background: #171717; }
 .tech img[src*=github] { filter: invert(.92); } .tech img[src*=mysql] { filter: grayscale(1) brightness(3); }
 @media (hover: hover) { .tech li:hover img:not([src*=github]) { filter: none; } }
 @media (prefers-reduced-motion: no-preference) {
-  html[data-js=on] .tech ul { --cols: 4; background: linear-gradient(#ece7dc26 0 0) 0 50% / 100% 1px no-repeat; }
-  html[data-js=on] .tech li { grid-column: calc(mod(var(--c), var(--cols)) + 1); grid-row: calc(round(down, var(--c) / var(--cols), 1) + 1); transition: opacity .55s, filter .7s, translate .7s var(--out); transition-delay: calc(var(--c) * 70ms); }
-  html[data-js=on] .tech [data-on=false] { opacity: 0; filter: blur(14px); translate: 0 -34px; pointer-events: none; }
-  .tech [data-on=true] { animation: up .8s calc(var(--c) * 70ms + .12s) var(--out) backwards; }
-  @keyframes up { from { opacity: 0; filter: blur(14px); translate: 0 40px; } }
-  @media (max-width: 809px) { html[data-js=on] .tech ul { --cols: 2; background: none; } }
+  html[data-js=on] .tech ul { --cols: 4; --h: clamp(130px, 22svh, 210px); height: calc(var(--h) * 8 / var(--cols)); align-items: start; background: linear-gradient(#ece7dc26 0 0) 0 50% / 100% 1px no-repeat; }
+  /* All logos lie in the first cell and are moved to their place, --c, so they can glide when they trade it. */
+  html[data-js=on] .tech li { grid-area: 1 / 1; height: var(--h); translate: calc(mod(var(--c), var(--cols)) * 100%) calc(round(down, var(--c) / var(--cols), 1) * 100%); transition: translate .9s cubic-bezier(.65, 0, .35, 1); }
+  html[data-js=on] .tech [data-on=false] { opacity: 0; filter: blur(14px); transform: translateY(-34px); pointer-events: none; transition: opacity .5s, filter .5s, transform .5s, translate 0s .5s; } /* it goes to the gate once it cannot be seen */
+  .tech [data-on=true] { animation: up .8s .12s var(--out) backwards; }
+  @keyframes up { from { opacity: 0; filter: blur(14px); transform: translateY(40px); } }
+  @media (max-width: 809px) { html[data-js=on] .tech ul { --cols: 2; --h: 136px; background: none; } }
 }
 
 /* ---------- Gold ---------- */
