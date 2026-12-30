@@ -219,35 +219,58 @@ for (const reduced of [false, true]) test(`pictures ${reduced ? 'stand still' : 
   }
 });
 
+test('the page after the footer has no end, and gives the way back', async ({ page }) => {
+  await show(page, '.endless', 'start');
+  const at = () => page.locator('.fall img').last().evaluate((e) => e.style.transform);
+  const left = () => page.evaluate(() => document.documentElement.scrollHeight - innerHeight - scrollY);
+  await page.mouse.move(640, 400);
+  for (let i = 0; i < 60; i++) {
+    await page.mouse.wheel(0, 900); await page.waitForTimeout(25);
+    expect(await page.locator('.endless-in').evaluate((e) => Math.round(e.getBoundingClientRect().top))).toBe(0);
+  }
+  await expect.poll(left).toBeGreaterThan(720); // there is always more
+  const was = await at(); await page.mouse.wheel(0, 600); await expect.poll(at).not.toBe(was);
+  await page.keyboard.press('End'); await expect.poll(left).toBeGreaterThan(720);
+  await page.locator('.endless').getByRole('link', { name: 'Back to the top' }).click();
+  await expect.poll(() => page.evaluate(() => scrollY)).toBe(0);
+});
+
+test('with less motion the page ends with the footer', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await show(page, '.contact');
+  await expect(page.locator('.endless')).toHaveCount(0);
+  expect(await page.evaluate(() => Math.abs(document.querySelector('.contact')!.getBoundingClientRect().bottom + scrollY - document.documentElement.scrollHeight))).toBeLessThan(10);
+});
+
 test('what people say is shown only when there is something real to show', async ({ page }) => {
   await page.goto('/');
   await expect(page.locator('.words li')).toHaveCount(quotes.length);
 });
 
-test('with a graphics card gold fills the words and cools into the colour of the next section', async () => {
+test('with a graphics card black lacquer fills the words and runs into the colour of the next section', async () => {
   const browser = await chromium.launch({ args: ['--enable-gpu', '--ignore-gpu-blocklist'] });
   const page = await browser.newPage({ baseURL: 'http://localhost:3100', viewport: { width: 1280, height: 850 } });
   try {
     await skip(page); await page.goto('/'); await page.waitForTimeout(1500);
-    test.skip(!(await page.locator('.gild[data-gold]').count()), 'no graphics card here, so the words are plain gold text');
-    // How much of the screen is gold, and the colour of its middle.
+    test.skip(!(await page.locator('.gild[data-gold]').count()), 'no graphics card here, so the words are plain text');
+    // How much of the screen is still the red light behind the words, and the colour of its middle.
     const look = async (at: number) => {
       await page.locator('.gild').evaluate((e, at) => { const r = e.getBoundingClientRect(); scrollTo({ top: r.top + scrollY + at * (r.height - innerHeight), behavior: 'instant' }); }, at);
       await page.waitForTimeout(900);
       const { data, info } = await sharp(await page.screenshot({ clip: { x: 0, y: 80, width: 1280, height: 680 } })).raw().toBuffer({ resolveWithObject: true });
-      let gold = 0; for (let i = 0; i < data.length; i += info.channels) if (data[i] > 120 && data[i] > data[i + 2] * 1.4) gold++;
-      const m = (340 * 1280 + 640) * info.channels; return { gold: gold / (data.length / info.channels), middle: [...data.subarray(m, m + 3)] };
+      let red = 0; for (let i = 0; i < data.length; i += info.channels) if (data[i] > 40 && data[i] > data[i + 1] * 2) red++;
+      const m = (340 * 1280 + 640) * info.channels; return { red: red / (data.length / info.channels), middle: [...data.subarray(m, m + 3)] };
     };
     const dust = await look(0.08), full = await look(0.46), run = await look(0.68), end = await look(1);
-    expect(full.gold).toBeGreaterThan(dust.gold * 1.5); expect(run.gold).toBeGreaterThan(full.gold * 1.5);
+    expect(full.red).toBeLessThan(dust.red - 0.04); expect(run.red).toBeLessThan(full.red * 0.7);
     for (const v of end.middle) expect(Math.abs(v - 16)).toBeLessThan(3);
-    // The filled letters end exactly where the font ends: no gold on pixels where the same text in white leaves nothing.
+    // The filled letters end exactly where the font ends: nothing on pixels where the same text in white leaves nothing.
     await look(0.46);
     const shot = async () => sharp(await page.screenshot({ clip: { x: 0, y: 80, width: 1280, height: 680 } })).greyscale().raw().toBuffer();
-    const gold = await shot();
-    await page.addStyleTag({ content: '.gild canvas { display: none; } .gild[data-gold] p { color: #fff; }' });
+    const black = await shot(); await page.addStyleTag({ content: '.gild canvas { display: none; }' });
+    const bare = await shot(); await page.addStyleTag({ content: '.gild[data-gold] p { color: #fff; }' });
     const text = await shot(); let out = 0, letters = 0;
-    for (let i = 0; i < text.length; i++) { if (text[i] > 128) letters++; else if (text[i] < 20 && gold[i] > 40) out++; }
+    for (let i = 0; i < text.length; i++) { if (text[i] - bare[i] > 100) letters++; else if (text[i] === bare[i] && Math.abs(black[i] - bare[i]) > 14) out++; }
     expect(out / letters).toBeLessThan(0.001);
   } finally { await browser.close(); }
 });

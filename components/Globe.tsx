@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState, type PointerEvent } from 'react';
 import { abroad, pins } from '@/content/life';
 import { calm } from './calm';
-import { build, card } from './gl';
+import { build, card, later } from './gl';
 import { land } from './land';
 import { useLayers } from './Layers';
 
@@ -46,10 +46,11 @@ export function Globe() {
   const live = css && js;
   const [gl, setGl] = useState(true), [on, setOn] = useState(-1);
   const canvas = useRef<HTMLCanvasElement>(null), names = useRef<HTMLDivElement>(null);
-  const go = useRef((_n: number) => {}), drag = useRef((_x: number, _y: number) => {}), grip = useRef<[number, number] | null>(null);
+  const chosen = useRef(on), go = useRef((_n: number) => {}), drag = useRef((_x: number, _y: number) => {}), grip = useRef<[number, number] | null>(null);
 
   useEffect(() => {
     if (!live) return;
+    return later(() => {
     const el = canvas.current!, g = gl ? card(el, { alpha: true, antialias: false }) : null, dots = g && build(g, DOT, ROUND);
     if (gl && !dots) return setGl(false);
     const c = gl ? null : el.getContext('2d')!, still = !g || calm();
@@ -108,10 +109,12 @@ export function Globe() {
     io.observe(el);
     const lost = (e: Event) => { e.preventDefault(); setGl(false); };
     el.addEventListener('webglcontextlost', lost);
+    go.current(chosen.current);
     return () => { cancelAnimationFrame(raf); ro.disconnect(); io.disconnect(); el.removeEventListener('webglcontextlost', lost); go.current = drag.current = () => {}; };
+    });
   }, [live, gl]);
 
-  useEffect(() => go.current(on), [on, live, gl]);
+  useEffect(() => { chosen.current = on; go.current(on); }, [on]);
 
   const move = (e: PointerEvent) => { const g = grip.current; if (g) { drag.current(e.clientX - g[0], e.clientY - g[1]); grip.current = [e.clientX, e.clientY]; } };
   const pick = (n: number) => { if (n === on) go.current(n); else setOn(n); };

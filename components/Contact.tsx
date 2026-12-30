@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { base, site } from '@/content/site';
 import { Cursors } from './Cursors';
 import { Drawing } from './Drawing';
+import { Endless } from './Endless';
 import { silk } from './engrave';
 import { Fall } from './Fall';
 import { useLayers } from './Layers';
@@ -14,6 +15,7 @@ export function Contact() {
   const [copied, setCopied] = useState(false);
   const copy = () => navigator.clipboard.writeText(site.email).then(() => { setCopied(true); setTimeout(() => setCopied(false), 2000); }, () => {});
   return (
+    <>
     <footer id="contact" className="contact">
       {live && <Drawing className="silk" draw={silk} />}
       {live && <Fall />}
@@ -31,5 +33,7 @@ export function Contact() {
       </p>
       {live && <div className="sign"><Name /></div>}
     </footer>
+    <Endless />
+    </>
   );
 }

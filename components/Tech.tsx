@@ -7,7 +7,7 @@ import { useTurn } from './useTurn';
 const PLACES = 8;
 const ORDER = [0, 5, 2, 7, 4, 1, 6, 3]; // neighbours never turn one after the other
 
-/** The tools as a board of coins. Every place has two logos, one on each side, and turns over where it is. Nothing moves to another place.
+/** The tools as a board of coins. Every place has two logos, one on each side, and rolls over downwards where it is, blurred by the speed. Nothing moves to another place.
     With less motion the style sheet gives every logo its own place. */
 export function Tech() {
   const { css, js } = useLayers();

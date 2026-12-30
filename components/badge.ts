@@ -89,14 +89,35 @@ function back(ratio: number, font: string) {
   return c;
 }
 
-/** Woven green ribbon with the name of the event on it. */
-function weave(font: string, words: string) {
-  const [c, x] = paper(128, 1024);
-  x.fillStyle = '#0d4a1a'; x.fillRect(0, 0, 128, 1024);
-  x.fillStyle = '#00000024'; for (let y = 0; y < 1024; y += 4) x.fillRect(0, y, 128, 1.5);
-  x.fillStyle = '#ece7dc80'; for (let y = 0; y < 1024; y += 16) { x.fillRect(9, y, 3, 9); x.fillRect(116, y, 3, 9); }
-  x.translate(64, 512); x.rotate(Math.PI / 2); x.fillStyle = '#ece7dc'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = `700 58px ${font}`;
-  x.fillText(words, 0, 4);
+/** Black woven ribbon with the pattern of the real DevFest lanyard: two printed parts, and between them, cut at an angle, blue light behind bars and a blue circuit. */
+function weave(font: string, words: boolean) {
+  const [c, x] = paper(256, 2048);
+  const part = (from: number, to: number, paint: () => void) => { // the cuts are slanted
+    x.save(); x.beginPath(); x.moveTo(0, from + 46); x.lineTo(256, from - 46); x.lineTo(256, to - 46); x.lineTo(0, to + 46); x.clip(); paint(); x.restore();
+  };
+  x.fillStyle = '#0c0c0d'; x.fillRect(0, 0, 256, 2048);
+  part(760, 1080, () => {
+    x.fillStyle = '#050509'; x.fillRect(0, 700, 256, 440);
+    for (const [y, tall, tint] of [[850, 74, '#3f6bff'], [1010, 52, '#2f4fe0']] as const) {
+      x.save(); x.translate(128, y); x.rotate(-0.35); x.scale(1, tall / 190);
+      const light = x.createRadialGradient(0, 0, 0, 0, 0, 190); light.addColorStop(0, '#a9c0ff'); light.addColorStop(0.35, tint); light.addColorStop(1, '#0000'); x.fillStyle = light; x.fillRect(-260, -260, 520, 520); x.restore();
+    }
+    for (let i = 0; i < 8; i++) { const bar = x.createLinearGradient(i * 32, 0, i * 32 + 32, 0); bar.addColorStop(0, '#0009'); bar.addColorStop(0.8, '#0000'); x.fillStyle = bar; x.fillRect(i * 32, 700, 32, 440); }
+  });
+  part(1790, 1990, () => {
+    x.fillStyle = '#1b43b8'; x.fillRect(0, 1730, 256, 320); x.strokeStyle = '#8fb0ff99'; x.lineWidth = 4; x.lineJoin = 'round';
+    for (const [a, b, ...path] of [[30, 1740, 0, 70, 40, 30, 0, 60, -30, 40, 0, 90], [120, 1740, 0, 50, 50, 40, 60, 0, 0, 80, -40, 40, 0, 60], [225, 1740, 0, 30, -35, 40], [90, 2040, 0, -70, 60, 0, 0, -50], [215, 2040, 0, -60, 30, -30]]) {
+      let [px, py] = [a, b]; x.beginPath(); x.moveTo(px, py); for (let i = 0; i < path.length; i += 2) x.lineTo((px += path[i]), (py += path[i + 1])); x.stroke();
+      x.beginPath(); x.arc(px, py, 7, 0, 7); x.stroke();
+    }
+  });
+  x.fillStyle = '#00000030'; for (let y = 0; y < 2048; y += 8) x.fillRect(0, y, 256, 3); // the weave
+  x.fillStyle = '#ece7dc66'; x.fillRect(5, 0, 3, 2048); x.fillRect(248, 0, 3, 2048); // the hem, so the black strap stands out from a dark page
+  if (!words) return c;
+  const say = (text: string, y: number, off: number, size: number, weight: number, tint = '#ece7dc') => { x.save(); x.translate(128 + off, y); x.rotate(Math.PI / 2); x.fillStyle = tint; x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = `${weight} ${size}px ${font}`; x.fillText(text, 0, 0, 640); const w = x.measureText(text).width; x.restore(); return w; };
+  say('DevFest', 385, 40, 120, 800);
+  x.fillStyle = '#2f5be8'; x.fillRect(38, 385 - 175, 66, 350); say('Bandung', 385, -55, 52, 700, '#fff');
+  say('Google Developer', 1430, 34, 70, 700); say('Group Bandung', 1430, -44, 58, 500, '#ece7dcb0');
   return c;
 }
 
@@ -148,7 +169,7 @@ export function badge(el: HTMLCanvasElement, prints: Print[], font: string) {
       if (cw === w) return;
       w = cw; wide = Math.max(20, w * 0.095);
       const s = slab(cw, ch, 5, cw * 0.045); plate = { vao: load(s.solid, g.STATIC_DRAW).vao, side: s.side };
-      [...sides, cloth].forEach((t) => g.deleteTexture(t)); cloth = stamp(weave(font, page[0] < 810 ? '' : 'DevFest Bandung 2026'), true); // on phones the title lies over the strap
+      [...sides, cloth].forEach((t) => g.deleteTexture(t)); cloth = stamp(weave(font, page[0] >= 810), true); // on phones the title lies over the strap
       tall = ch / cw; sides = [...prints.map((p, i) => stamp(front(p, i, prints.length, tall, font), false)), stamp(back(tall, font), false)];
     },
     draw({ rope, right, down, twist, photo, lamp }: Pose) {

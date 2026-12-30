@@ -86,10 +86,18 @@ test('the photo stays on the screen next to the text and never covers the big wo
   }
 });
 
-test('the red spot lies behind the text and gets smaller near a button', async ({ page }) => {
+test('the lens shows the code of each line on its own line, and gets smaller near a button', async ({ page }) => {
   await show(page);
+  for (const width of [1440, 900]) {
+    await page.setViewportSize({ width, height: 800 });
+    await expect.poll(() => page.locator('.lens code').first().evaluate((e) => e.getBoundingClientRect().right < innerWidth)).toBe(true);
+    const code = await page.locator('.lens code').evaluateAll((l) => l.map((e) => { const r = e.getBoundingClientRect(); return { text: e.textContent!, left: r.left, right: r.right, top: r.top, bottom: r.bottom }; }));
+    expect(code.map((c) => c.text).join(' ')).toMatch(/<p>I am a student.*<a>robot boat<\/a>.*<h2>I build<\/h2> <b>[A-Z]+<\/b>/i);
+    code.forEach((a, i) => code.slice(i + 1).forEach((b) => expect(a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1, `${a.text} runs into ${b.text}`).toBe(false)));
+  }
+  await page.setViewportSize({ width: 1280, height: 720 });
   await page.locator('.told .btn').evaluate((e) => e.scrollIntoView({ block: 'center', behavior: 'instant' }));
-  const size = () => page.locator('.spot').evaluate((e) => e.getBoundingClientRect().width), full = await page.locator('.spot').evaluate((e: HTMLElement) => e.offsetWidth);
+  const size = () => page.locator('.lens').evaluate((e) => parseFloat(getComputedStyle(e).clipPath.slice(7))), full = Math.min(170, Math.max(80, 0.11 * 1280));
   const b = (await page.locator('.told .btn').boundingBox())!, [x, y] = [b.x + b.width / 2, b.y];
   await page.mouse.move(x, y - 330, { steps: 3 }); await expect.poll(size).toBeGreaterThan(full * 0.8);
   await page.mouse.move(x, y - 60, { steps: 3 }); await expect.poll(size).toBeLessThan(full * 0.45);

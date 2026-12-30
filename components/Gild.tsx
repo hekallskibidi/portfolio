@@ -1,7 +1,7 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
 import { calm } from './calm';
-import { build, card } from './gl';
+import { build, card, later } from './gl';
 import { useLayers } from './Layers';
 
 const DUST = `#version 300 es
@@ -17,7 +17,7 @@ void main() {
 }`;
 const GRAIN = `#version 300 es
 precision mediump float; in float shine; out vec4 o;
-void main() { float a = smoothstep(.5, .25, length(gl_PointCoord - .5)) * shine; o = vec4(vec3(.95, .76, .4) * a, a); }`;
+void main() { float a = smoothstep(.5, .25, length(gl_PointCoord - .5)) * shine; o = vec4(vec3(.93, .88, .84) * a, a); }`;
 
 const SHEET = `#version 300 es
 in vec2 p; out vec2 at; void main() { at = vec2(p.x, -p.y) * .5 + .5; gl_Position = vec4(p, 0., 1.); }`;
@@ -44,10 +44,10 @@ void main() {
   // The edge is round, like a drop.
   vec2 slope = vec2(fold(q + vec2(e, 0)) - h, fold(q + vec2(0, e)) - h) / e * .55 - rim / (length(rim) + .001) * smoothstep(13., 0., line) * 1.3;
   vec3 n = normalize(vec3(-slope, 1.)); float sky = .5 + n.y * -.42 + n.x * .3;
-  vec3 gold = mix(vec3(.16, .085, .02), vec3(.72, .47, .13), smoothstep(.12, .5, sky));
-  gold = mix(gold, vec3(.95, .77, .42), smoothstep(.48, .72, sky)); gold = mix(gold, vec3(1., .96, .82), smoothstep(.74, .95, sky));
-  vec3 wine = mix(vec3(.1, 0., .035), vec3(.45, .05, .17), smoothstep(.2, .9, sky));
-  vec3 c = mix(mix(gold * mix(vec3(1.), vec3(.5, .2, .14), smoothstep(0., .3, cool)), wine, smoothstep(.12, .5, cool)), vec3(16.) / 255., smoothstep(.45, 1., cool)); // #101010, the colour of the awards
+  // Lacquer: black, with the light only on the steepest folds.
+  vec3 black = mix(vec3(.008), vec3(.055, .05, .054), smoothstep(.2, .6, sky));
+  black = mix(black, vec3(.3, .27, .27), smoothstep(.66, .84, sky)); black = mix(black, vec3(.97, .93, .87), smoothstep(.84, .98, sky));
+  vec3 c = mix(black, vec3(16.) / 255., smoothstep(.1, .9, cool)); // #101010, the colour of the awards
   o = vec4(c * a, a);
 }`;
 
@@ -70,14 +70,14 @@ function edges(alpha: Uint8ClampedArray, w: number, h: number) {
     return f.map((v, i) => { if (!v) return 0; const soft = alpha[from[i] * 4 + 3] / 255; return v - 0.5 + (inside ? soft : 1 - soft); });
   };
   const a = pass(true), b = pass(false), all = a.map((v, i) => v - b[i]);
-  // Averaged with its neighbours, or the pixels of this small picture would show as steps in the gold.
+  // Averaged with its neighbours, or the pixels of this small picture would show as steps in the lacquer.
   for (let n = 0; n < 2; n++) for (const step of [1, w]) { const was = all.slice(); for (let i = step; i < all.length - step; i++) all[i] = (was[i - step] + 2 * was[i] + was[i + step]) / 4; }
   return all;
 }
 const clamp = (x: number) => Math.min(1, Math.max(0, x)), soft = (x: number) => { x = clamp(x); return x * x * (3 - 2 * x); };
 
-/** Gold dust gathers into words, melts into liquid gold, runs over the edge of the letters and cools into the next section.
-    The scroll position is the time. Without a graphics card the words are plain gold text. */
+/** Silver dust gathers into words, melts into black lacquer, runs over the edge of the letters and cools into the next section.
+    The scroll position is the time. Without a graphics card the words are plain black text with a light edge. */
 export function Gild({ words }: { words: string[] }) {
   const { css, js } = useLayers();
   const live = css && js;
@@ -86,6 +86,7 @@ export function Gild({ words }: { words: string[] }) {
 
   useEffect(() => {
     if (!live || !ok || calm()) return;
+    return later(() => {
     const el = canvas.current!, host = root.current!, g = card(el, { alpha: true, antialias: false });
     const dust = g && build(g, DUST, GRAIN), metal = g && build(g, SHEET, METAL);
     if (!g || !dust || !metal) return setOk(false);
@@ -146,6 +147,7 @@ export function Gild({ words }: { words: string[] }) {
     io.observe(host);
     host.addEventListener('pointermove', move, { passive: true }); el.addEventListener('webglcontextlost', lost);
     return () => { gone = true; cancelAnimationFrame(raf); ro.disconnect(); io.disconnect(); host.removeEventListener('pointermove', move); el.removeEventListener('webglcontextlost', lost); host.style.removeProperty('--at'); };
+    });
   }, [live, ok]);
 
   return (

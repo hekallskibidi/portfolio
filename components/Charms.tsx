@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { projects } from '@/content/projects';
 import { base } from '@/content/site';
 import { calm } from './calm';
-import { build, card } from './gl';
+import { build, card, later } from './gl';
 import { useLayers } from './Layers';
 import { METAL, rx, ry, rz, SOLID, times, upload, type M } from './metal';
 import { charms, link } from './shapes';
@@ -21,6 +21,7 @@ export function Charms() {
 
   useEffect(() => {
     if (!live || !gl) return;
+    return later(() => {
     const box = host.current!, el = box.querySelector('canvas')!, links = [...box.querySelectorAll('a')], still = calm();
     const g = card(el, { antialias: true }), metal = g && build(g, SOLID, METAL);
     if (!g || !metal) return setGl(false);
@@ -124,6 +125,7 @@ export function Charms() {
       links.forEach((a, i) => { a.removeEventListener('pointerenter', enters[i]); a.removeEventListener('pointerleave', out); });
       el.removeEventListener('webglcontextlost', lost); box.removeEventListener('pointermove', move); box.removeEventListener('pointerleave', leave);
     };
+    });
   }, [live, gl]);
 
   if (!live || !gl) return null;

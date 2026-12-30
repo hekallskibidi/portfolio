@@ -4,6 +4,7 @@ import { devfest } from '@/content/life';
 import { base } from '@/content/site';
 import { badge, cross, unit, type P } from './badge';
 import { calm } from './calm';
+import { later } from './gl';
 import { useLayers } from './Layers';
 import { Roll } from './Roll';
 
@@ -137,11 +138,11 @@ export function DevFest() {
     // The solid badge waits until its photos are here, so it is never empty.
     const lost = (e: Event) => { e.preventDefault(); drawn = null; setSolid(false); place(); };
     view.addEventListener('webglcontextlost', lost);
-    if (!still) Promise.all([document.fonts.ready, ...[...el.querySelectorAll('img')].map((i) => i.decode())]).then(() => {
-      if (gone) return;
+    if (!still) Promise.all([document.fonts.ready, ...[...el.querySelectorAll('img')].map((i) => i.decode())]).then(() => new Promise<void>((done) => later(() => {
+      done(); if (gone) return;
       drawn = badge(view, photos.map((p, i) => ({ img: el.querySelectorAll('img')[i], text: p.text, crop: p.crop })), getComputedStyle(section.querySelector('h2')!).fontFamily);
       if (drawn) { setSolid(true); lay(); }
-    }, () => {}).then(() => { ready = true; if (!gone) enter(); }); // a photo did not load: the page's own card stays
+    })), () => {}).then(() => { ready = true; if (!gone) enter(); }); // a photo did not load: the page's own card stays
 
     // Once, when it comes into view, it drops in from above.
     const io = new IntersectionObserver(([e]) => { seen = e.isIntersecting; if (seen && came && !still) s.wake(); });

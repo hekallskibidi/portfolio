@@ -18,7 +18,7 @@ export function ScrollBlur() {
       clearTimeout(idle);
       idle = window.setTimeout(() => { delete el.dataset.on; }, ms);
     };
-    const rest = () => { el.toggleAttribute('data-rest', scrollY > innerHeight && scrollY + innerHeight * 1.5 < document.documentElement.scrollHeight); };
+    const rest = () => { el.toggleAttribute('data-rest', scrollY > innerHeight && scrollY + innerHeight * 1.5 < (document.querySelector<HTMLElement>('.endless')?.offsetTop ?? document.documentElement.scrollHeight)); };
     const on = () => { rest(); show(180); };
     rest();
     // A graphics card stalls on its very first blur, so that happens while the page still loads, not on the first scroll.

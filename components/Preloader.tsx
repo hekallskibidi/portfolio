@@ -3,7 +3,8 @@ const WORDS = ['Halo', 'Hello', '你好', 'नमस्ते', 'Bonjour', 'Пр
 
 // Runs while the page is still arriving, so the greeting is there from the first frame and does not wait for the other scripts.
 // The browser plays the wheel on its own thread (element.animate): loading the page cannot make it stutter.
-// It lifts when the wheel is done, the hero is drawn (data-ready, components/Stage.tsx) and the pictures and fonts are in.
+// Everything heavy waits until the wheel has stopped (`later` in components/gl.ts, told by the event `turned`), so the wheel never stutters.
+// It lifts when the wheel is done, the graphics are set up, the hero is drawn (data-ready, components/Stage.tsx) and the pictures and fonts are in.
 // Coming back from another page of this site skips it. With less motion the words fade in place.
 const play = `((ul)=>{
 ul.innerHTML=${JSON.stringify(WORDS)}.map((w)=>'<li>'+w+'</li>').join('');
@@ -18,14 +19,14 @@ const all=items.map((el,i)=>run(el,(a)=>{const far=Math.abs(i-a);return still
 ?{opacity:Math.min(1,Math.max(0,1.5-2*far)),transform:'translateY('+-(i+.5)*100+'%)'}
 :{opacity:far>2.6?0:far<1?1-.68*far:Math.max(0,.32-.16*(far-1)),filter:'blur('+Math.min(6,far*3)+'px)'}}));
 if(!still)all.push(run(ul,(a)=>({transform:'translateY('+-(a+.5)/items.length*100+'%)'})));
-let done=false;const skip=()=>{done=true},events=['pointerdown','keydown','wheel','touchmove'];
+let done=false;let rest=1e9;const stop=()=>{if(!d.turned){d.turned='on';rest=performance.now();dispatchEvent(new Event('turned'))}},skip=()=>{done=true;stop()},events=['pointerdown','keydown','wheel','touchmove'];
 events.forEach((e)=>addEventListener(e,skip,{passive:true}));
-all[0].finished.then(()=>setTimeout(skip,200));
+all[0].finished.then(stop);
 const start=performance.now(),look=setInterval(()=>{
 const t=performance.now()-start,pictures=t>5000||document.fonts.status==='loaded'&&[...document.images].every((i)=>i.complete);
-if(t<8000&&!(done&&d.ready&&pictures))return;
+if(t<8000&&!((done||d.turned&&(!d.later||performance.now()-rest>1200))&&d.ready&&pictures))return;
 clearInterval(look);events.forEach((e)=>removeEventListener(e,skip));
-d.load='out';setTimeout(()=>{delete d.load},600);
+d.load='out';stop();setTimeout(()=>{delete d.load},800);
 },50);
 })(document.currentScript.previousElementSibling)`;
 

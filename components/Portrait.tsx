@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { base } from '@/content/site';
 import { tones } from './ascii';
 import { calm } from './calm';
-import { build, card } from './gl';
+import { build, card, later } from './gl';
 import { useLayers } from './Layers';
 
 const OUT = 0.12; // the canvas is this much larger than the photo on every side, see .portrait canvas
@@ -34,10 +34,11 @@ export function Portrait({ photo }: { photo: boolean }) {
   const [gl, setGl] = useState(true);
   const canvas = useRef<HTMLCanvasElement>(null);
   const img = useRef<HTMLImageElement>(null);
-  const flip = useRef((_on: boolean) => {});
+  const chosen = useRef(photo), flip = useRef((_on: boolean) => {});
 
   useEffect(() => {
     if (!live) return;
+    return later(() => {
     const el = canvas.current!, pic = img.current!, host = el.parentElement!;
     const g = gl ? card(el, { alpha: true, antialias: false }) : null, dots = g && build(g, DOT, ROUND);
     if (gl && !dots) return setGl(false); // starts again on a new canvas, a used one cannot change its kind
@@ -130,15 +131,17 @@ export function Portrait({ photo }: { photo: boolean }) {
     }, { threshold: [0, 0.3] });
     io.observe(host);
     if (!still) { addEventListener('pointermove', move, { passive: true }); addEventListener('pointerup', lift); addEventListener('pointercancel', lift); document.addEventListener('pointerleave', leave); host.addEventListener('click', press); }
+    flip.current(chosen.current);
     return () => {
       seen = false; cancelAnimationFrame(raf); ro.disconnect(); io.disconnect(); flip.current = () => {};
       pic.removeEventListener('load', measure); el.removeEventListener('webglcontextlost', lost); host.removeEventListener('click', press);
       removeEventListener('pointermove', move); removeEventListener('pointerup', lift); removeEventListener('pointercancel', lift); document.removeEventListener('pointerleave', leave);
       for (const name of ['--wave', '--in', '--out-of']) host.style.removeProperty(name); // the photo again
     };
+    });
   }, [live, gl]);
 
-  useEffect(() => flip.current(photo), [photo, live, gl]);
+  useEffect(() => { chosen.current = photo; flip.current(photo); }, [photo]);
 
   return (
     <div className="portrait">

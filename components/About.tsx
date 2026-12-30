@@ -5,6 +5,7 @@ import { Builds } from './Builds';
 import { Drawing } from './Drawing';
 import { glove } from './engrave';
 import { useLayers } from './Layers';
+import { Lens } from './Lens';
 import { Portrait } from './Portrait';
 import { Roll } from './Roll';
 import { Reveal } from './Reveal';
@@ -12,8 +13,8 @@ import { voyage } from './sea';
 
 const list = `${builds.slice(0, -1).join(', ')} and ${builds.at(-1)}.`;
 
-/** The red spot follows the mouse behind everything, and gets smaller the closer it is to a button. */
-const spot = (e: PointerEvent<HTMLElement>) => {
+/** The lens follows the mouse, and gets smaller the closer it is to a button. */
+const follow = (e: PointerEvent<HTMLElement>) => {
   const el = e.currentTarget, r = el.getBoundingClientRect(), far = Math.min(...[...document.querySelectorAll('button')].map((b) => {
     const q = b.getBoundingClientRect();
     return q.width ? Math.hypot(Math.max(q.left - e.clientX, 0, e.clientX - q.right), Math.max(q.top - e.clientY, 0, e.clientY - q.bottom)) : Infinity;
@@ -32,8 +33,7 @@ export function About() {
   const school = (s: string) => s.split(/(As-Syifa)/).map((w) => (w === 'As-Syifa' ? <span key={w} className="one">{w}</span> : w));
 
   return (
-    <section id="about" className="about" aria-labelledby="about-title" onPointerMove={live ? spot : undefined}>
-      {live && <i className="spot" aria-hidden="true" />}
+    <section id="about" className="about" aria-labelledby="about-title" onPointerMove={live ? follow : undefined}>
       <h2 id="about-title">I build <span className="whole">{list}</span></h2>
       <Builds words={builds} />
       <div className="beside"><Portrait photo={photo} /></div>
@@ -45,6 +45,7 @@ export function About() {
         </Reveal>
         {live && <button type="button" className="btn" onClick={() => setPhoto(!photo)}><Roll>{photo ? 'Back to dots' : 'See my photo'}</Roll></button>}
       </div>
+      {live && <Lens />}
     </section>
   );
 }

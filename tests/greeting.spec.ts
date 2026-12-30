@@ -41,6 +41,19 @@ test('the hero is complete from the first frame, and drawn before the greeting l
   await expect.poll(() => page.evaluate(() => (window as never as { seen: unknown }).seen), { timeout: 12_000 }).toEqual({ first: 5, letters: 6, pictures: 0 });
 });
 
+test('the wheel turns before the heavy graphics are set up, and its last word is gone before the name shows', async ({ page }) => {
+  await page.addInitScript(() => {
+    const seen = ((window as never as { seen: string[] }).seen = []) as string[], get = HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, ...a: unknown[]) {
+      if (a[0] === 'webgl2' && !this.closest('.stage, .drape') && document.documentElement.dataset.load && !document.documentElement.dataset.turned) seen.push(this.parentElement!.className);
+      return get.apply(this, a as never);
+    } as never;
+  });
+  await page.goto('/');
+  await expect.poll(() => page.evaluate(() => { const h = document.documentElement; return h.dataset.load === 'out' && getComputedStyle(h.querySelector('.preloader')!).opacity > '0.7' ? +getComputedStyle(h.querySelector('.preloader ul')!).opacity : 1; }), { timeout: 12_000, intervals: [16] }).toBeLessThan(0.3);
+  expect(await page.evaluate(() => (window as never as { seen: string[] }).seen)).toEqual([]);
+});
+
 test('coming back from a project page skips the greeting', async ({ page }) => {
   await page.goto('/work/signify');
   await page.locator('header .logo').click();

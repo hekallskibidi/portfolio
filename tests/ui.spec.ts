@@ -24,6 +24,11 @@ test('skills: the tools can be read without opening anything, one row opens at a
     await page.goto('/');
     const rows = page.locator('#skills details');
     await expect(rows).toHaveCount(4);
+    // The colour comes with the mouse, no click needed, and leaves the open row.
+    const colour = (n: number) => rows.nth(n).evaluate((e) => getComputedStyle(e, '::before').clipPath);
+    await rows.nth(2).locator('summary').hover();
+    await expect.poll(() => colour(2)).toContain('130%'); await expect.poll(() => colour(0)).not.toContain('130%');
+    await expect(rows.nth(2)).not.toHaveAttribute('open');
     for (const tools of ['Next.js, React, TypeScript, CSS', 'Flutter, Dart, Firebase', 'Raspberry Pi, Arduino', 'Flex sensors, MPU6050']) await expect(page.locator('#skills summary').getByText(tools)).toBeVisible();
     await page.locator('#skills summary').nth(1).click();
     await expect(rows.nth(1)).toHaveAttribute('open', '');

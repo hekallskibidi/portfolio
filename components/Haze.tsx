@@ -1,7 +1,7 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
 import { calm } from './calm';
-import { build, card } from './gl';
+import { build, card, later } from './gl';
 import { useLayers } from './Layers';
 
 const VERTEX = `#version 300 es
@@ -33,6 +33,7 @@ export function Haze({ to }: { to: string }) {
 
   useEffect(() => {
     if (!live || !ok || calm()) return;
+    return later(() => {
     const el = canvas.current!, g = card(el, { alpha: true, antialias: false }), fog = g && build(g, VERTEX, FOG);
     if (!g || !fog) return setOk(false);
     g.useProgram(fog.program);
@@ -55,6 +56,7 @@ export function Haze({ to }: { to: string }) {
     const lost = (e: Event) => { e.preventDefault(); setOk(false); };
     el.addEventListener('webglcontextlost', lost);
     return () => { cancelAnimationFrame(raf); ro.disconnect(); io.disconnect(); el.removeEventListener('webglcontextlost', lost); };
+    });
   }, [live, ok, to]);
 
   return live && ok ? <div className="haze" aria-hidden="true"><canvas ref={canvas} /></div> : null;
