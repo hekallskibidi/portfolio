@@ -52,7 +52,7 @@ npm test
 | `components/toys/` | The boat, the glove and the app you can play with |
 | `app/` | The pages and the style sheets |
 | `.github/workflows/` | Puts the site on GitHub Pages after every change |
-| `tests/` | 98 tests: 93 in a browser, 3 on the boat's logic, 1 on the portrait's tones, 1 on the map |
+| `tests/` | 99 tests: 94 in a browser, 3 on the boat's logic, 1 on the portrait's tones, 1 on the map |
 
 ## Not mine
 

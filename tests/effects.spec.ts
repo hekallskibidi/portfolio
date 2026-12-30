@@ -71,9 +71,9 @@ test('the headline shows what he builds, one word at a time as wide as the page,
 test('the about text lights up with scroll and stays one text', async ({ page }) => {
   await page.goto('/'); await page.waitForTimeout(500);
   const dim = () => page.evaluate(() => [...CSS.highlights.get('reveal-dim')!].map((r) => (r as Range).toString()).join(''));
-  const to = (part: number) => page.locator('.told p').evaluate((e, k) => scrollTo({ top: e.getBoundingClientRect().top + scrollY - innerHeight * k, behavior: 'instant' }), part);
+  const to = (part: number) => page.locator('.told p').evaluate((e, k) => scrollTo({ top: (k < 0 ? e.getBoundingClientRect().bottom : e.getBoundingClientRect().top) + scrollY - innerHeight * Math.abs(k), behavior: 'instant' }), part);
   await to(0.95); await expect.poll(dim).toMatch(/^I am a student at SMKIT As-Syifa Boarding School/);
-  await to(-0.5); await expect.poll(dim).toBe('');
+  await to(-0.2); await expect.poll(dim).toBe('');
   await expect(page.locator('.told p')).toHaveText(/^I am a student.*a robot boat that looks for plastic, a glove that reads.*than me\.$/);
   await expect(page.locator('.told').getByRole('link', { name: 'robot boat' })).toHaveAttribute('href', /\/work\/trashion$/);
 });

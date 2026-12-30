@@ -77,6 +77,12 @@ test('with a graphics card the badge is a solid thing that spins when you throw 
     // The page's own card is hidden, so what is seen here comes from the canvas.
     const look = async () => sharp(await page.screenshot({ clip: box })).resize(40, 56, { fit: 'fill' }).greyscale().raw().toBuffer();
     const apart = (a: Buffer, b: Buffer) => a.reduce((sum, v, i) => sum + Math.abs(v - b[i]), 0) / a.length;
+    // The foil changes colour when the card tilts under the mouse, the way a hologram does.
+    const foil = async () => { const b = (await page.locator('#devfest .pass').boundingBox())!; const { channels } = await sharp(await page.screenshot({ clip: { x: b.x + b.width * 0.07, y: b.y + b.width * 0.05, width: b.width * 0.09, height: b.width * 0.03 } })).stats(); return channels.slice(0, 3).map((c) => c.mean); };
+    await page.mouse.move(box.x + 12, y); await page.waitForTimeout(900); const left = await foil();
+    await page.mouse.move(box.x + box.width - 12, y); await page.waitForTimeout(900); const right = await foil();
+    expect(Math.max(...left) - Math.min(...left)).toBeGreaterThan(20); expect(Math.hypot(...left.map((v, i) => v - right[i]))).toBeGreaterThan(15);
+    await page.mouse.move(5, 400); await page.waitForTimeout(1200);
     const first = await look(); expect((await sharp(first, { raw: { width: 40, height: 56, channels: 1 } }).stats()).channels[0].stdev).toBeGreaterThan(20); // a photo and words, not an empty sheet
     await page.mouse.move(x, y); await page.mouse.down(); await page.mouse.move(x - 120, y + 30, { steps: 8 }); await page.mouse.move(x + 110, y, { steps: 4 }); await page.mouse.up();
     await page.waitForTimeout(250); const thrown = await look(); expect(apart(first, thrown)).toBeGreaterThan(10);

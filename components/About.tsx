@@ -36,7 +36,7 @@ export function About() {
       {live && <i className="spot" aria-hidden="true" />}
       <h2 id="about-title">I build <span className="whole">{list}</span></h2>
       <Builds words={builds} />
-      <Portrait photo={photo} />
+      <div className="beside"><Portrait photo={photo} /></div>
       <div className="told">
         <Reveal>
           {about.map((a) => (typeof a === 'string' ? school(a) : (

@@ -11,6 +11,7 @@ const PULL = 70; // from here on, letting go turns the card
 const KNOTS = 11; // the strap as a rope of points, the first one is fixed
 const DT = 1 / 120;
 const { photos } = devfest;
+const LAP = Math.PI * 2; // every photo is on the front, so the next one is a whole turn away and changes while the back is up
 const around = (n: number) => ((n % photos.length) + photos.length) % photos.length;
 const hold = (v: number, most: number) => Math.max(-most, Math.min(most, v));
 
@@ -27,15 +28,15 @@ export function DevFest() {
   const canvas = useRef<HTMLCanvasElement>(null);
   const card = useRef<HTMLDivElement>(null);
   const strap = useRef<SVGSVGElement>(null);
-  const sim = useRef({ turn: 0, held: false, grab: [0, 0], pull: [0, 0], at: 0, hover: 0, tug: 0, far: 0, wake() {} });
+  const sim = useRef({ turn: 0, held: false, grab: [0, 0], pull: [0, 0], at: 0, hover: 0, tug: 0, far: 0, lamp: [0.5, 0.5, 0], wake() {} });
   const next = () => { sim.current.turn++; setTurn(sim.current.turn); sim.current.wake(); };
 
   useEffect(() => {
     if (!live) return;
     const s = sim.current, el = card.current!, hang = el.parentElement!, section = hang.parentElement!, view = canvas.current!, paths = strap.current!.querySelectorAll('path'), still = calm();
     let drawn: ReturnType<typeof badge> = null, gone = false, raf = 0, last = 0, owed = 0;
-    let rope: Knot[] = [], foot = knot([0, 0, 0], 0.3), rest: P[] = [], length = 0, tall = 0, home: P = [0, 0, 0], give = 0, tug = 0, yaw = s.turn * Math.PI, spin = 0, caught = false, base: P = [0, 0, 0], hand: P = [0, 0, 0], room = 90, glide = 0, sway = 0, falling = false, ready = still, seen = false, here = false, came = still;
-    const top = () => rope[KNOTS - 1], aim = () => s.turn * Math.PI + s.hover * 0.7 + (drawn ? Math.sin(sway) * 0.09 : 0);
+    let rope: Knot[] = [], foot = knot([0, 0, 0], 0.3), rest: P[] = [], length = 0, tall = 0, home: P = [0, 0, 0], give = 0, tug = 0, yaw = s.turn * LAP, spin = 0, glow = 0, caught = false, base: P = [0, 0, 0], hand: P = [0, 0, 0], room = 90, glide = 0, sway = 0, falling = false, ready = still, seen = false, here = false, came = still;
+    const top = () => rope[KNOTS - 1], aim = () => s.turn * LAP + s.hover * 0.7 + (drawn ? Math.sin(sway) * 0.14 : 0);
     const grip = (): P => [0, 1, 2].map((i) => top().p[i] + (foot.p[i] - top().p[i]) * s.at) as P; // where the hand holds the card
 
     const place = () => {
@@ -47,8 +48,8 @@ export function DevFest() {
         return;
       }
       const down = unit([foot.p[0] - t[0], foot.p[1] - t[1], foot.p[2] - t[2]]), out = unit([-down[0] * down[2], -down[1] * down[2], 1 - down[2] * down[2]]), side = cross(down, out), c = Math.cos(yaw), q = Math.sin(yaw);
-      const half = Math.floor(yaw / Math.PI), even = half % 2 ? half + 1 : half, odd = half % 2 ? half : half + 1; // the two photos that can be seen at this turn
-      drawn.draw({ rope: rope.map((k) => k.p), right: [0, 1, 2].map((i) => side[i] * c - out[i] * q) as P, down, twist: yaw - s.turn * Math.PI, faces: [around(even), around(odd)] });
+      glow += (s.lamp[2] - glow) * 0.12;
+      drawn.draw({ rope: rope.map((k) => k.p), right: [0, 1, 2].map((i) => side[i] * c - out[i] * q) as P, down, twist: Math.sin(yaw) * 0.6, photo: around(Math.round(yaw / LAP)), lamp: [s.lamp[0], s.lamp[1], glow] });
     };
     const pull = (a: Knot, b: Knot, far: number) => {
       const d = [0, 1, 2].map((i) => b.p[i] - a.p[i]), l = Math.hypot(...d) || 1, k = (l - far) / l / (a.free + b.free || 1);
@@ -60,9 +61,9 @@ export function DevFest() {
       const v = top().p[0] - top().was[0]; glide = 0;
       if (s.far <= PULL) return;
       const way = v < -1.5 ? -1 : 1;
-      if (Math.abs(v) > 1.5) spin = way * Math.min(17, 5 + Math.abs(v) * 1.4);
-      s.turn += way * Math.max(1, Math.min(photos.length - 1, Math.round(Math.abs(spin) / 2 / Math.PI)));
-      if (Math.abs(v) > 1.5) glide = spin / (s.turn * Math.PI - yaw);
+      if (Math.abs(v) > 1.5) spin = way * Math.min(24, 10 + Math.abs(v) * 1.4);
+      s.turn += way * Math.max(1, Math.min(photos.length - 1, Math.round(Math.abs(spin) / LAP / 1.6)));
+      if (Math.abs(v) > 1.5) glide = spin / (s.turn * LAP - yaw);
       setTurn(s.turn);
     };
     const step = (keep = 0.992) => {
@@ -93,7 +94,7 @@ export function DevFest() {
       }
       const speed = t.p[0] - t.was[0], left = aim() - yaw;
       if (glide > 0 && Math.abs(left) > 0.5) spin -= glide * spin * DT;
-      else { glide = 0; spin += s.held ? ((s.turn * Math.PI + 1.35 * Math.tanh(s.pull[0] / tall * 1.6) - yaw) * 90 - spin * 14) * DT : (left * 30 - spin * 5) * DT; }
+      else { glide = 0; spin += s.held ? ((s.turn * LAP + 1.35 * Math.tanh(s.pull[0] / tall * 1.6) - yaw) * 90 - spin * 14) * DT : (left * 30 - spin * 5) * DT; }
       yaw += spin * DT;
       return speed;
     };
@@ -101,7 +102,7 @@ export function DevFest() {
     const raise = () => {
       const from = rope[0].p, y = -tall - 14;
       rope.forEach((k, i) => { const f = i / (KNOTS - 1); k.p = [from[0] - 70 * f, from[1] + (y - from[1]) * f, 0]; k.was = [...k.p]; });
-      foot.p = [home[0] - 78, y + tall, 0]; foot.was = [...foot.p]; yaw = s.turn * Math.PI - 0.9; falling = true;
+      foot.p = [home[0] - 78, y + tall, 0]; foot.was = [...foot.p]; yaw = s.turn * LAP - LAP * 0.7; falling = true;
     };
     const enter = () => { if (here && ready && !came) { came = true; s.wake(); } };
     const lay = () => {
@@ -114,7 +115,7 @@ export function DevFest() {
         const held = s.held; s.held = false; for (let i = 0; i < 160; i++) step(0.8); s.held = held;
         if (round < 2) length *= (y - from) / (top().p[1] - from);
       }
-      home = [...top().p]; rest = [...rope, foot].map((k) => [...k.p]); yaw = s.turn * Math.PI; spin = 0;
+      home = [...top().p]; rest = [...rope, foot].map((k) => [...k.p]); yaw = s.turn * LAP; spin = 0;
       drawn?.size([section.clientWidth, section.clientHeight], [w, h]);
       if (!came) raise();
       place(); if (s.held) s.wake();
@@ -129,7 +130,7 @@ export function DevFest() {
       place();
       raf = quiet && !(drawn && seen) ? 0 : requestAnimationFrame(tick); // on the screen the solid badge never hangs quite still
     };
-    s.wake = () => { if (still) { yaw = s.turn * Math.PI; place(); } else if (!raf && !gone && came) { last = performance.now(); raf = requestAnimationFrame(tick); } };
+    s.wake = () => { if (still) { yaw = s.turn * LAP; place(); } else if (!raf && !gone && came) { last = performance.now(); raf = requestAnimationFrame(tick); } };
     lay();
     const ro = new ResizeObserver(lay); ro.observe(section);
 
@@ -157,11 +158,12 @@ export function DevFest() {
     if (!calm()) { s.held = true; s.wake(); } else s.held = true;
   };
   const move = (e: PointerEvent<HTMLElement>) => {
-    const s = sim.current;
+    const s = sim.current, q = e.currentTarget.getBoundingClientRect();
     if (calm()) return;
+    s.lamp = [(e.clientX - q.x) / q.width, (e.clientY - q.y) / q.height, 1];
     if (!s.held) {
       if (e.pointerType !== 'mouse') return;
-      const r = e.currentTarget.getBoundingClientRect(); s.hover = hold((e.clientX - r.x) / r.width - 0.5, 0.5); s.wake();
+      s.hover = hold(s.lamp[0] - 0.5, 0.5); s.wake();
       return;
     }
     s.pull = [e.clientX - s.grab[0], e.clientY - s.grab[1]];
@@ -175,7 +177,7 @@ export function DevFest() {
     s.far = far; // a pull or a throw is worked out in release()
     if (far < 6 || (far > PULL && calm())) next(); else s.wake();
   };
-  const leave = () => { const s = sim.current; if (s.hover) { s.hover = 0; s.wake(); } };
+  const leave = () => { const s = sim.current; s.lamp[2] = 0; if (s.hover) { s.hover = 0; s.wake(); } };
 
   const now = around(turn), before = around(turn - 1);
   return (

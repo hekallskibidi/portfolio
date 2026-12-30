@@ -242,15 +242,18 @@ html[data-load=out] .preloader ul { translate: 0 -.9em; transition: translate .6
 
 /* ---------- About ---------- */
 main > .about { position: relative; overflow: clip; background: var(--blue); }
-main > .about { display: grid; grid-template-columns: minmax(0, 46fr) minmax(0, 54fr); gap: 0 var(--pad); align-items: center; padding-bottom: 0; }
+main > .about { display: grid; grid-template-columns: minmax(0, 40fr) minmax(0, 60fr); gap: 0 var(--pad); padding-bottom: 0; }
 .about > h2 { grid-column: 1 / -1; margin-bottom: clamp(24px, 4vh, 44px); }
 /* His photo stands on the lower edge of the section, set in dots (components/Portrait.tsx). */
-.portrait { position: relative; align-self: end; width: min(100%, 76svh); cursor: pointer; -webkit-tap-highlight-color: transparent; }
+/* The photo stays at the bottom of the screen while the text goes by. Its own column keeps it below the big word. */
+.beside { display: flex; align-items: end; }
+.portrait { position: sticky; bottom: 0; width: min(100%, 76svh); cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .portrait img { display: block; width: 100%; height: auto; filter: saturate(.8) brightness(.94); mask-image: linear-gradient(90deg, #0000, #000 13% 87%, #0000), radial-gradient(circle at 50% 38%, var(--in, #000) var(--wave, 0px), var(--out-of, #000) calc(var(--wave, 0px) + 60px)); mask-composite: intersect; }
 .portrait canvas { position: absolute; inset: -12%; width: 124%; height: 124%; pointer-events: none; } /* room for the dots that fly off */
 html:not([data-js=on]) :is(.portrait canvas, .told .btn) { display: none; }
-@media (max-width: 809px) { main > .about { grid-template-columns: minmax(0, 1fr); } .portrait { order: 3; width: auto; margin: 32px calc(var(--pad) * -1) 0; } }
-.about .told p { margin: 0 0 32px; max-width: 27ch; font: 500 clamp(24px, 3vw, 44px)/1.28 var(--display); text-wrap: pretty; }
+@media (max-width: 809px) { main > .about { grid-template-columns: minmax(0, 1fr); } .beside { order: 3; display: block; } .portrait { position: relative; width: auto; margin: 32px calc(var(--pad) * -1) 0; } }
+.about .told p { margin: 0 0 32px; font: 600 clamp(28px, 4.2vw, 76px)/1.17 var(--display); letter-spacing: -.02em; text-wrap: pretty; }
+.told { padding-bottom: clamp(40px, 9vh, 110px); }
 .about > * { z-index: 1; }
 .about > .spot { position: absolute; z-index: 0; left: 0; top: 0; width: clamp(160px, 22vw, 340px); aspect-ratio: 1; border-radius: 50%; background: var(--visited); pointer-events: none; translate: calc(var(--x, 0px) - 50%) calc(var(--y, 0px) - 50%); scale: 0; transition: scale .45s var(--out); }
 @media (hover: hover) { .about:hover:not(:has(.portrait:hover)) > .spot { scale: var(--near, 0); } }
@@ -437,9 +440,9 @@ main > .devfest h2 { margin: 0 0 28px; font: 800 clamp(44px, 5vw, 92px)/.98 var(
 .proof img { display: block; width: 100%; height: auto; border-radius: 6px; filter: brightness(.94); transition: translate .5s var(--out), rotate .5s var(--out); }
 .proof span { display: inline-block; margin-top: 14px; padding-bottom: 3px; font: 700 17px/1.4 var(--display); background: linear-gradient(currentColor 0 0) 0 100% / 100% 1px no-repeat; }
 @media (hover: hover) { .devfest .btn:hover { box-shadow: 0 0 0 1.5px var(--mark); } .proof:hover img { translate: 0 -8px; rotate: -1.5deg; } }
-.hang figure { margin: 0; color: #101010; background: var(--mark); border-radius: 14px; padding: 34px 12px 0; box-sizing: border-box; }
-.hang figure img { display: block; width: 100%; height: auto; border-radius: 6px; }
-.hang figcaption { padding: 13px 4px 15px; font: 700 clamp(16px, 1.3vw, 19px)/1.2 var(--display); }
+.hang figure { position: relative; margin: 0; overflow: hidden; color: var(--mark); background: #0b0b0b; border-radius: 5px; }
+.hang figure img { display: block; width: 100%; height: auto; aspect-ratio: 5 / 7; object-fit: cover; }
+.hang figcaption { position: absolute; inset: auto 0 0; padding: 90px 20px 22px; font: 700 clamp(16px, 1.3vw, 19px)/1.2 var(--display); background: linear-gradient(transparent, #0b0b0be6 60%); }
 .turn { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
 html:not([data-js=on]) :is(.strap, .fest-next) { display: none; }
 html[data-js=on] .hang { position: relative; display: flex; flex-direction: column; align-items: center; margin-top: calc(-1 * clamp(96px, 15vh, 170px)); padding-top: clamp(168px, 28vh, 270px); }
@@ -648,8 +651,7 @@ footer.contact { position: relative; margin-bottom: -8px; padding-bottom: 96px; 
   html[data-js=on] .proof { margin-top: 0; }
   html[data-js=on] .hang { grid-area: auto; padding-top: 88px; }
   html[data-js=on] .pass { width: 150px; }
-  html[data-js=on] .hang figure { padding: 30px 6px 0; }
-  html[data-js=on] .hang figcaption { padding: 6px 0 8px; font-size: 11.4px; white-space: nowrap; letter-spacing: -.02em; }
+  html[data-js=on] .hang figcaption { padding: 30px 8px 10px; font-size: 11.4px; white-space: nowrap; letter-spacing: -.02em; }
   .fest-next { margin-top: 12px; }
 }
 @media (prefers-reduced-motion: reduce) {

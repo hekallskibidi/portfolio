@@ -74,8 +74,21 @@ test('without JavaScript the photo itself is shown', async ({ browser }) => {
   await expect(page.locator('.told button')).toBeHidden();
 });
 
+test('the photo stays on the screen next to the text and never covers the big word', async ({ page }) => {
+  await show(page);
+  for (const part of [0, 0.3, 0.6]) {
+    const [photo, word, text] = await page.evaluate(async (k) => {
+      const s = document.querySelector('#about')!; scrollTo({ top: s.getBoundingClientRect().top + scrollY + s.clientHeight * k, behavior: 'instant' });
+      await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+      return ['.portrait', '.big', '.told'].map((q) => { const b = document.querySelector(q)!.getBoundingClientRect(); return { top: b.top, right: b.right, bottom: b.bottom, left: b.left }; });
+    }, part);
+    expect(photo.top).toBeGreaterThanOrEqual(word.bottom); expect(photo.right).toBeLessThanOrEqual(text.left); expect(photo.top).toBeLessThan(720); expect(photo.bottom).toBeGreaterThan(200);
+  }
+});
+
 test('the red spot lies behind the text and gets smaller near a button', async ({ page }) => {
   await show(page);
+  await page.locator('.told .btn').evaluate((e) => e.scrollIntoView({ block: 'center', behavior: 'instant' }));
   const size = () => page.locator('.spot').evaluate((e) => e.getBoundingClientRect().width), full = await page.locator('.spot').evaluate((e: HTMLElement) => e.offsetWidth);
   const b = (await page.locator('.told .btn').boundingBox())!, [x, y] = [b.x + b.width / 2, b.y];
   await page.mouse.move(x, y - 330, { steps: 3 }); await expect.poll(size).toBeGreaterThan(full * 0.8);
